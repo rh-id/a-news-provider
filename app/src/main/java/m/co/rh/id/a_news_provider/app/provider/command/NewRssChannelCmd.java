@@ -103,15 +103,7 @@ public class NewRssChannelCmd {
     }
 
     private String getUrlErrorMessage(RssService.UrlError urlError) {
-        switch (urlError) {
-            case EMPTY:
-                return mAppContext.getString(R.string.url_is_required);
-            case INVALID:
-                return mAppContext.getString(R.string.invalid_url);
-            case HTTP_NOT_ALLOWED:
-            default:
-                return mAppContext.getString(R.string.http_not_allowed);
-        }
+        return mAppContext.getString(urlError.messageId);
     }
 
     public Flowable<RssModel> getRssModel() {

@@ -1,7 +1,6 @@
 package m.co.rh.id.a_news_provider.app.provider.command;
 
 import android.content.Context;
-import android.util.Patterns;
 
 import java.util.concurrent.ExecutorService;
 
@@ -10,8 +9,8 @@ import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.BehaviorSubject;
-import m.co.rh.id.a_news_provider.R;
 import m.co.rh.id.a_news_provider.app.provider.component.notifier.RssChangeNotifier;
+import m.co.rh.id.a_news_provider.app.provider.component.service.RssService;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.RssDao;
 import m.co.rh.id.a_news_provider.base.entity.RssItem;
 import m.co.rh.id.aprovider.Provider;
@@ -21,6 +20,7 @@ public class EditRssLinkCmd {
     private final ExecutorService mExecutorService;
     private final RssDao mRssDao;
     private final RssChangeNotifier mRssChangeNotifier;
+    private final RssService mRssService;
     private final BehaviorSubject<String> mUrlValidationBehaviorSubject;
 
     public EditRssLinkCmd(Provider provider) {
@@ -28,28 +28,23 @@ public class EditRssLinkCmd {
         mExecutorService = provider.get(ExecutorService.class);
         mRssDao = provider.get(RssDao.class);
         mRssChangeNotifier = provider.get(RssChangeNotifier.class);
+        mRssService = provider.get(RssService.class);
         mUrlValidationBehaviorSubject = BehaviorSubject.create();
     }
 
     public boolean validUrl(String url) {
-        boolean valid = true;
-        if (url == null || url.isEmpty()) {
-            valid = false;
-            mUrlValidationBehaviorSubject.onNext(mAppContext.getString(R.string.url_is_required));
-        } else if (!Patterns.WEB_URL.matcher(url).matches()) {
-            valid = false;
-            mUrlValidationBehaviorSubject.onNext(mAppContext.getString(R.string.invalid_url));
-        } else if (url.startsWith("http://")) {
-            valid = false;
-            mUrlValidationBehaviorSubject.onNext(mAppContext.getString(R.string.http_not_allowed));
-        } else {
+        RssService.UrlError urlError = mRssService.checkUrl(url);
+        if (urlError == null) {
             mUrlValidationBehaviorSubject.onNext("");
+            return true;
         }
-        return valid;
+        mUrlValidationBehaviorSubject.onNext(mAppContext.getString(urlError.messageId));
+        return false;
     }
 
     public Single<String> execute(long rssItemId, final String url) {
         return Single.fromCallable(() -> {
+                    // deliberately NOT RssService.buildRequestUrl: prepend-only, no normalization (per commit 9accb4a)
                     final StringBuilder requestUrl = new StringBuilder(url);
                     if (!url.startsWith("http://") && !url.startsWith("https://")) {
                         requestUrl.insert(0, "https://");

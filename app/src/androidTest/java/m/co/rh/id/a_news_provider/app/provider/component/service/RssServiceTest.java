@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
+import m.co.rh.id.a_news_provider.R;
 import m.co.rh.id.a_news_provider.app.provider.command.RedirectDuplicateChecker;
 import m.co.rh.id.a_news_provider.app.workmanager.ConstantsKey;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.RssDao;
@@ -213,6 +214,19 @@ public class RssServiceTest {
                 rssService.checkUrl("http://example.com/feed"));
         assertNull("A valid https url must pass the check",
                 rssService.checkUrl("https://example.com/feed"));
+    }
+
+    @Test
+    public void testUrlErrorConstantsPinTheirMessageResources() {
+        // regression pin: each UrlError constant must carry the exact message
+        // resource its validation failure resolves to - guards against an
+        // accidental swap when new constants or messages are added
+        assertEquals("EMPTY must resolve to the required-url message",
+                R.string.url_is_required, RssService.UrlError.EMPTY.messageId);
+        assertEquals("INVALID must resolve to the invalid-url message",
+                R.string.invalid_url, RssService.UrlError.INVALID.messageId);
+        assertEquals("HTTP_NOT_ALLOWED must resolve to the http-not-allowed message",
+                R.string.http_not_allowed, RssService.UrlError.HTTP_NOT_ALLOWED.messageId);
     }
 
     @Test

@@ -2,6 +2,7 @@ package m.co.rh.id.a_news_provider.app.provider.component.service;
 
 import android.util.Patterns;
 
+import androidx.annotation.StringRes;
 import androidx.work.Constraints;
 import androidx.work.Data;
 import androidx.work.NetworkType;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 
+import m.co.rh.id.a_news_provider.R;
 import m.co.rh.id.a_news_provider.app.provider.command.RedirectDuplicateChecker;
 import m.co.rh.id.a_news_provider.app.workmanager.ConstantsKey;
 import m.co.rh.id.a_news_provider.app.workmanager.NewRssWorker;
@@ -31,7 +33,9 @@ import m.co.rh.id.aprovider.Provider;
  * Non-UI service for adding RSS feeds. Extracted from NewRssChannelCmd so that
  * non-UI callers (OPML import) do not depend on a UI-facing command. The add
  * result is returned synchronously as a typed {@link AddFeedResult} - errors are
- * values, never thrown - and the caller owns any user-facing messaging.
+ * values, never thrown; validation failures ({@link UrlError}) name their message
+ * resource ({@link UrlError#messageId}), callers resolve it (Context.getString)
+ * and display the message.
  */
 public class RssService {
     private static final String TAG = RssService.class.getName();
@@ -56,7 +60,7 @@ public class RssService {
      * Single source of truth for feed URL validation. The checks run in order and
      * the first failure wins.
      *
-     * @param url the request URL to validate
+     * @param url the URL to validate
      * @return null when the URL is valid, otherwise the first failing check
      */
     public UrlError checkUrl(String url) {
@@ -255,9 +259,21 @@ public class RssService {
 
     /**
      * URL validation failure reasons, named after the check that reports them.
+     * Each constant also names its user-facing message resource - compile-enforced:
+     * a new constant cannot be added without declaring its message.
      */
     public enum UrlError {
-        EMPTY, INVALID, HTTP_NOT_ALLOWED
+        EMPTY(R.string.url_is_required),
+        INVALID(R.string.invalid_url),
+        HTTP_NOT_ALLOWED(R.string.http_not_allowed);
+
+        /** User-facing message resource for this validation failure. */
+        @StringRes
+        public final int messageId;
+
+        UrlError(int messageId) {
+            this.messageId = messageId;
+        }
     }
 
     /**
