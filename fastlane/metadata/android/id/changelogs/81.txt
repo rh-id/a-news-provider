@@ -1,0 +1,7 @@
+Rilis 2.6.0+81
+
+Fitur:
+* Terjemahan artikel offline di perangkat memakai mesin sumber terbuka Bergamot dan model terjemahan terbuka Mozilla — teks tetap di perangkat Anda
+* Deteksi bahasa otomatis dengan tombol Terjemahkan pada artikel untuk beralih antara teks terjemahan dan asli
+* Unduhan model bahasa satu kali lewat Wi-Fi setelah persetujuan, tersimpan lokal agar terbuka kembali seketika
+* Opsi baru di Pengaturan untuk mengaktifkan atau menonaktifkan terjemahan artikel

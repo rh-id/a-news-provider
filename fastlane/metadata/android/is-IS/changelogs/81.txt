@@ -1,0 +1,7 @@
+Útgáfa 2.6.0+81
+
+Eiginleikar:
+* Þýðing greina utan nettengingar á tækinu með opnu Bergamot-vélinni og opnum þýðingarlíkönum Mozilla – texti fer ekki af tækinu
+* Sjálfvirk tungumálagreining með Þýða-hnappi á greinum til að skipta milli þýdds texta og frumtexta
+* Einskiptis niðurhal tungumálalíkans um Wi-Fi eftir samþykki, vistað staðbundið fyrir tafarlausa enduropnun
+* Nýr rofi í Stillingum til að kveikja eða slökkva á þýðingu greina

@@ -1,0 +1,7 @@
+Rilascio 2.6.0+81
+
+Funzionalità:
+* Traduzione offline di articoli sul dispositivo con motore open source Bergamot e modelli aperti di Mozilla: il testo resta locale
+* Rilevamento automatico della lingua con pulsante Traduci sugli articoli per alternare tra testo tradotto e originale
+* Scaricamento unico del modello linguistico via Wi-Fi previo consenso, in cache locale per riapertura immediata
+* Nuova opzione in Impostazioni per attivare o disattivare la traduzione degli articoli

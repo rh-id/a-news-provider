@@ -1,0 +1,7 @@
+Version 2.6.0+81
+
+Fonctionnalités :
+* Traduction d'articles hors connexion sur l'appareil avec le moteur libre Bergamot et les modèles ouverts de Mozilla : le texte reste local
+* Détection automatique de la langue et bouton Traduire pour basculer entre texte traduit et original
+* Téléchargement unique du modèle linguistique en Wi-Fi après accord, en cache local pour une réouverture immédiate
+* Nouvelle option dans Paramètres pour activer ou désactiver la traduction d'articles

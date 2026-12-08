@@ -1,0 +1,7 @@
+Release 2.6.0+81
+
+Funktionen:
+* Offline-Artikelübersetzung auf dem Gerät mit der Open-Source-Engine Bergamot und Mozillas offenen Übersetzungsmodellen – Texte bleiben lokal
+* Automatische Spracherkennung mit Übersetzen-Button in Artikeln zum Wechsel zwischen Übersetzung und Original
+* Einmaliger Sprachmodell-Download über WLAN nach Zustimmung, lokal zwischengespeichert für sofortiges Öffnen
+* Neuer Schalter in den Einstellungen zum Ein- oder Ausschalten der Artikelübersetzung

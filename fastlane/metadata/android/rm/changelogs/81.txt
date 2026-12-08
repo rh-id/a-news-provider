@@ -1,0 +1,7 @@
+Ediziun 2.6.0+81
+
+Funcziuns:
+* Translaziun offline d'artitgels sin l'apparat cun il motor open-source Bergamot ed ils models da traducziun averts da Mozilla – il text resta local
+* Detecziun automatica da la lingua cun butun Translar sin artitgels per midar tranter text translat e l'original
+* Chargiament unic dal model da lingua sur WLAN suenter consentiment, arcunà localmain per reavrir immediat
+* Nova opziun en Parameters per activar u deactivar la translaziun d'artitgels

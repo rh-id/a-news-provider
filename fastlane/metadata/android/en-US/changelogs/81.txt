@@ -1,0 +1,7 @@
+Release 2.6.0+81
+
+Features:
+* Offline on-device article translation using the open-source Bergamot engine and Mozilla's open translation models — text stays on your device
+* Automatic language detection with a Translate button on articles to toggle between translated and original text
+* One-time language model download over Wi-Fi with your consent, cached locally for instant reopen
+* New Settings toggle to enable or disable article translation

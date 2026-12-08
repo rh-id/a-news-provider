@@ -1,0 +1,7 @@
+Utgivelse 2.6.0+81
+
+Funksjoner:
+* Offline artikkeloversettelse på enheten med Bergamot (åpen kildekode) og Mozillas åpne oversettelsesmodeller – teksten blir på enheten
+* Automatisk språkgjenkjenning med Oversett-knapp på artikler for å bytte mellom oversatt tekst og originalen
+* Engangs nedlasting av språkmodell over Wi-Fi etter samtykke, bufret lokalt for umiddelbar gjenåpning
+* Ny bryter i Innstillinger for å slå artikkeloversettelse på eller av

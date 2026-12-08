@@ -1,0 +1,7 @@
+Versioon 2.6.0+81
+
+Funktsioonid:
+* Võrguühenduseta seadmesisene artiklite tõlge avatud lähtekoodiga Bergamoti mootori ja Mozilla avatud tõlkemudelitega – tekst jääb seadmesse
+* Automaatne keeletuvastus ja nupp „Tõlgi” artiklitel tõlgitud ning originaalteksti vahel lülitamiseks
+* Ühekordne keelemudeli allalaadimine WiFi kaudu nõusolekul, salvestatud vahemällu koheseks taasavamiseks
+* Uus lüliti Sätetes artiklite tõlkimise sisse- või väljalülitamiseks
