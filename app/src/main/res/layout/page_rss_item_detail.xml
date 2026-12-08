@@ -153,7 +153,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/fab_open_link"
         app:layout_constraintStart_toStartOf="parent">
 
         <!-- podcast audio play/pause (issue #69): stacked above the video FAB,
@@ -181,6 +181,23 @@
             android:layout_marginBottom="@dimen/text_margin"
             android:text="@string/open_video"
             app:icon="@drawable/ic_open_in_browser_white" />
+
+        <!-- translate (issue #72): offer/toggle for on-device article
+             translation; hidden unless a reliable detection finds a
+             translatable foreign-language article (or a cached translation
+             exists for the current target language). Label per state set in
+             code (offer / show-original / show-translation); margins mirror
+             fab_open_video so the stack gap stays 16dp. -->
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fab_translate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/text_margin"
+            android:layout_marginTop="0dp"
+            android:layout_marginEnd="@dimen/text_margin"
+            android:layout_marginBottom="@dimen/text_margin"
+            android:visibility="gone"
+            app:icon="@drawable/ic_translate_white" />
     </LinearLayout>
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton

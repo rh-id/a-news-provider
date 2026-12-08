@@ -1,0 +1,200 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 16986ce..b1195d8 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -303,20 +303,29 @@ else(MSVC)
+                                               --post-js ${CMAKE_SOURCE_DIR}/wasm/post-module.js \
+                                               --shell-file ${CMAKE_SOURCE_DIR}/wasm/custom_shell.html")
+   else(COMPILE_WASM)
+-    set(CMAKE_CXX_FLAGS                 "-std=c++11 -pthread ${CMAKE_GCC_FLAGS} -fPIC ${DISABLE_GLOBALLY} -march=${BUILD_ARCH} ${INTRINSICS} ${BUILD_WIDTH}")
+-    set(CMAKE_CXX_FLAGS_RELEASE         "-O3 ${BUILD_WIDTH} -funroll-loops")
++    # ANDROID (NDK cross-compile): the NDK toolchain supplies ABI/arch flags from
++    # ANDROID_ABI. Do not append host/x86-specific -march=native, -msse*, -m64.
++    # On arm64-v8a NEON is baseline (no extra flags); on x86_64 the NDK ABI
++    # already guarantees SSE4.2/POPCNT.
++    if(ANDROID)
++      set(_MARIAN_ARCH_FLAGS "")
++    else()
++      set(_MARIAN_ARCH_FLAGS "-march=${BUILD_ARCH} ${INTRINSICS} ${BUILD_WIDTH}")
++    endif()
++    set(CMAKE_CXX_FLAGS                 "-std=c++11 -pthread ${CMAKE_GCC_FLAGS} -fPIC ${DISABLE_GLOBALLY} ${_MARIAN_ARCH_FLAGS}")
++    set(CMAKE_CXX_FLAGS_RELEASE         "-O3 ${_MARIAN_ARCH_FLAGS} -funroll-loops")
+     set(CMAKE_CXX_FLAGS_DEBUG           "-O0 -g ${CMAKE_RDYNAMIC_FLAG}")
+-    set(CMAKE_CXX_FLAGS_SLIM            "-O3 ${BUILD_WIDTH} -funroll-loops -DNDEBUG")
++    set(CMAKE_CXX_FLAGS_SLIM            "-O3 ${_MARIAN_ARCH_FLAGS} -funroll-loops -DNDEBUG")
+     set(CMAKE_CXX_FLAGS_RELWITHDEBINFO  "${CMAKE_CXX_FLAGS_RELEASE} -g ${CMAKE_RDYNAMIC_FLAG}")
+     set(CMAKE_CXX_FLAGS_PROFILE         "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -pg")
+     set(CMAKE_CXX_FLAGS_PROFGEN         "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -fprofile-generate -fprofile-correction")
+     set(CMAKE_CXX_FLAGS_PROFUSE         "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -fprofile-use -fprofile-correction")
+ 
+     # these need to be set separately
+-    set(CMAKE_C_FLAGS                 "-pthread ${CMAKE_GCC_FLAGS} -fPIC ${DISABLE_GLOBALLY} -march=${BUILD_ARCH} ${INTRINSICS}")
+-    set(CMAKE_C_FLAGS_RELEASE         "-O3 ${BUILD_WIDTH} -funroll-loops")
++    set(CMAKE_C_FLAGS                 "-pthread ${CMAKE_GCC_FLAGS} -fPIC ${DISABLE_GLOBALLY} ${_MARIAN_ARCH_FLAGS}")
++    set(CMAKE_C_FLAGS_RELEASE         "-O3 ${_MARIAN_ARCH_FLAGS} -funroll-loops")
+     set(CMAKE_C_FLAGS_DEBUG           "-O0 -g ${CMAKE_RDYNAMIC_FLAG}")
+-    set(CMAKE_C_FLAGS_SLIM            "-O3 ${BUILD_WIDTH} -funroll-loops -DNDEBUG")
++    set(CMAKE_C_FLAGS_SLIM            "-O3 ${_MARIAN_ARCH_FLAGS} -funroll-loops -DNDEBUG")
+     set(CMAKE_C_FLAGS_RELWITHDEBINFO  "${CMAKE_C_FLAGS_RELEASE} -g ${CMAKE_RDYNAMIC_FLAG}")
+     set(CMAKE_C_FLAGS_PROFILE         "${CMAKE_C_FLAGS_RELWITHDEBINFO} -pg")
+     set(CMAKE_C_FLAGS_PROFGEN         "${CMAKE_C_FLAGS_RELWITHDEBINFO} -fprofile-generate -fprofile-correction")
+diff --git a/src/3rd_party/pathie-cpp/src/path.cpp b/src/3rd_party/pathie-cpp/src/path.cpp
+index e13d5ce..939f105 100644
+--- a/src/3rd_party/pathie-cpp/src/path.cpp
++++ b/src/3rd_party/pathie-cpp/src/path.cpp
+@@ -3172,7 +3172,12 @@ Path Path::global_programs_dir()
+ ///
+ std::vector<Path> Path::glob(const std::string& pattern, int flags /* = 0 */)
+ {
+-#if defined(_PATHIE_UNIX)
++#if defined(__ANDROID__)
++  /* Android (spike patch): Bionic (API < 28) has no glob()/globfree(). Marian
++   * never calls Path::glob, so returning an empty result is sufficient. */
++  (void) flags;
++  return std::vector<Path>();
++#elif defined(_PATHIE_UNIX)
+   std::string nstr = utf8_to_filename(pattern);
+   glob_t globinfo;
+   int result = ::glob(nstr.c_str(), flags, NULL, &globinfo);
+diff --git a/src/3rd_party/pathie-cpp/src/pathie.cpp b/src/3rd_party/pathie-cpp/src/pathie.cpp
+index d8e567e..e9d1fc8 100644
+--- a/src/3rd_party/pathie-cpp/src/pathie.cpp
++++ b/src/3rd_party/pathie-cpp/src/pathie.cpp
+@@ -111,6 +111,13 @@ std::wstring Pathie::utf8_to_utf16(std::string str)
+  */
+ std::string Pathie::convert_encodings(const char* from_encoding, const char* to_encoding, const std::string& string)
+ {
++#if defined(__ANDROID__)
++  /* Android (spike patch): Bionic provides no iconv(). Android filesystems are
++   * always UTF-8, and pathie only converts between UTF-8 and the filesystem
++   * encoding, so the conversion is the identity. The UTF-8 assumptions in
++   * utf8_to_filename()/filename_to_utf8() make this function unreachable. */
++  return string;
++#else
+   size_t input_length = string.length();
+ 
+   // We need a C string working copy that isn’t const
+@@ -173,6 +180,7 @@ std::string Pathie::convert_encodings(const char* from_encoding, const char* to_
+   free(outbuf);
+ 
+   return result;
++#endif // __ANDROID__
+ }
+ 
+ /**
+@@ -182,7 +190,8 @@ std::string Pathie::utf8_to_filename(const std::string& utf8)
+ {
+   bool fs_encoding_is_utf8 = false;
+   char* fsencoding = NULL;
+-#if defined(__APPLE__) || defined(PATHIE_ASSUME_UTF8_ON_UNIX)
++#if defined(__APPLE__) || defined(__ANDROID__) || defined(PATHIE_ASSUME_UTF8_ON_UNIX)
++  /* Android: bionic has no nl_langinfo(); filesystems are always UTF-8. */
+   fs_encoding_is_utf8 = true;
+ #else
+   fsencoding = nl_langinfo(CODESET);
+@@ -206,7 +215,8 @@ std::string Pathie::filename_to_utf8(const std::string& native_filename)
+ {
+   bool fs_encoding_is_utf8 = false;
+   char* fsencoding = NULL;
+-#if defined(__APPLE__) || defined(PATHIE_ASSUME_UTF8_ON_UNIX)
++#if defined(__APPLE__) || defined(__ANDROID__) || defined(PATHIE_ASSUME_UTF8_ON_UNIX)
++  /* Android: bionic has no nl_langinfo(); filesystems are always UTF-8. */
+   fs_encoding_is_utf8 = true;
+ #else
+   fsencoding = nl_langinfo(CODESET);
+diff --git a/src/3rd_party/sse_mathfun.h b/src/3rd_party/sse_mathfun.h
+index 91155ca..7ccc66f 100644
+--- a/src/3rd_party/sse_mathfun.h
++++ b/src/3rd_party/sse_mathfun.h
+@@ -29,7 +29,13 @@
+   (this is the zlib license)
+ */
+ 
++#if defined(__aarch64__) || defined(__ARM_NEON)
++/* ARM/Android: NDK has no xmmintrin.h; sse2neon.h (MIT, vendored alongside this
++ * file by the Android build) maps the SSE intrinsics below onto NEON. */
++#include "sse2neon.h"
++#else
+ #include <xmmintrin.h>
++#endif
+ 
+ /* yes I know, the top of this file is quite ugly */
+ 
+@@ -48,7 +54,11 @@
+ typedef __m128 v4sf;  // vector of 4 float (sse1)
+ 
+ #ifdef USE_SSE2
+-# include <emmintrin.h>
++/* Android (spike patch): on ARM sse2neon.h (included above) already provides
++ * the SSE2 intrinsics; do not include the x86-only emmintrin.h. */
++# if !defined(__aarch64__) && !defined(__ARM_NEON)
++#  include <emmintrin.h>
++# endif
+ typedef __m128i v4si; // vector of 4 int (sse2)
+ #else
+ typedef __m64 v2si;   // vector of 2 int (mmx)
+diff --git a/src/common/logging.cpp b/src/common/logging.cpp
+index 999b97b..9027833 100644
+--- a/src/common/logging.cpp
++++ b/src/common/logging.cpp
+@@ -4,6 +4,7 @@
+ #include "3rd_party/ExceptionWithCallStack.h"
+ #include <time.h>
+ #include <stdlib.h>
++#include <string.h>
+ #ifdef __unix__
+ #include <signal.h>
+ #endif
+@@ -128,7 +129,11 @@ static void setErrorHandlers() {
+   std::set_terminate(unhandledException);
+ #ifdef __unix__
+   // catch segfaults
+-  struct sigaction sa = { {0} };
++  /* Android (spike patch): bionic's struct sigaction has a different member
++   * order (sa_flags first), so `{ {0} }` is a braced-scalar-init error there.
++   * Zero-fill via memset instead; portable across glibc/bionic/musl. */
++  struct sigaction sa;
++  memset(&sa, 0, sizeof(sa));
+   sigemptyset(&sa.sa_mask);
+   sa.sa_flags = SA_SIGINFO;
+   sa.sa_sigaction = [](int /*signal*/, siginfo_t*, void*) { ABORT("Segmentation fault"); };
+diff --git a/src/common/types.h b/src/common/types.h
+index 575e771..cdcb157 100644
+--- a/src/common/types.h
++++ b/src/common/types.h
+@@ -17,8 +17,14 @@
+ #include <type_traits>
+ 
+ #ifndef __CUDACC__ // NVCC is very unreliable when it comes to CPU intrinsics, we hide them completely from NVCC-compiled code
++#if defined(__aarch64__) || defined(__ARM_NEON)
++// ARM/Android: NDK has no <immintrin.h>; sse2neon.h (MIT, vendored in
++// 3rd_party) provides the SSE2-level intrinsics used here.
++#include "3rd_party/sse2neon.h"
++#else
+ #include <immintrin.h>
+ #endif
++#endif
+ 
+ #ifdef __CUDACC__ // nvcc is compiling this code
+ #include <cuda.h> // required to see CUDA_VERSION
+diff --git a/src/tensors/cpu/integer_common.h b/src/tensors/cpu/integer_common.h
+index 97ca79c..06302b5 100644
+--- a/src/tensors/cpu/integer_common.h
++++ b/src/tensors/cpu/integer_common.h
+@@ -9,10 +9,16 @@
+ #include "wasm_intgemm_interface.h"
+ #endif
+ 
++#if defined(__aarch64__) || defined(__ARM_NEON)
++/* Android (spike patch): NDK has no x86 intrinsic headers on ARM; sse2neon.h
++ * (MIT, vendored in src/3rd_party) covers the SSE/SSSE3 intrinsics used here. */
++#include "3rd_party/sse2neon.h"
++#else
+ #include <emmintrin.h>
+ #include <immintrin.h>
+ #include <tmmintrin.h>
+ #include <xmmintrin.h>
++#endif
+ #include <cassert>
+ #include <cstddef>
+ 

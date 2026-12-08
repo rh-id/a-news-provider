@@ -1,0 +1,19 @@
+diff --git a/intgemm/callbacks/implementations.inl b/intgemm/callbacks/implementations.inl
+index 126701d..31da925 100644
+--- a/intgemm/callbacks/implementations.inl
++++ b/intgemm/callbacks/implementations.inl
+@@ -78,7 +78,14 @@ private:
+ 
+   RUN_CALLBACKS_PIPELINE_IMPL(vi)
+   RUN_CALLBACKS_PIPELINE_IMPL(vf)
++  /* 32-bit ARM: sse2neon maps __m128d onto float32x4_t (the type of __m128),
++   * so the vd overloads below would redeclare the vf members above (clang:
++   * "class member cannot be redeclared"). No callback returns a double
++   * vector, so the vd overloads have no callers: instantiate them only where
++   * the two types differ (AArch64 has a distinct float64x2_t, x86 always). */
++#if !defined(__ARM_NEON) || defined(__aarch64__)
+   RUN_CALLBACKS_PIPELINE_IMPL(vd)
++#endif
+ 
+ #undef RUN_CALLBACKS_PIPELINE_IMPL
+ };

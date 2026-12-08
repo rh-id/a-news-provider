@@ -447,3 +447,71 @@
   license: MIT License
   licenseUrl: https://api.github.com/licenses/mit
   url: https://jsoup.org/
+- artifact: com.google.code.gson:gson:+
+  name: Gson
+  copyrightHolder: Google Inc.
+  license: The Apache Software License, Version 2.0
+  licenseUrl: http://www.apache.org/licenses/LICENSE-2.0.txt
+  url: https://github.com/google/gson
+- artifact: com.google.code.findbugs:jsr305:+
+  name: FindBugs-jsr305
+  copyrightHolder: Google Inc.
+  license: The Apache Software License, Version 2.0
+  licenseUrl: http://www.apache.org/licenses/LICENSE-2.0.txt
+  url: https://github.com/findbugsproject/findbugs
+- artifact: org.slf4j:slf4j-api:+
+  name: SLF4J API Module
+  copyrightHolder: SLF4J.ORG
+  license: MIT License
+  licenseUrl: https://api.github.com/licenses/mit
+  url: http://www.slf4j.org
+# ---------------------------------------------------------------------------
+# Manually-declared components (NOT Gradle artifacts — see the `- manual:`
+# handling in gradle/license-html-generator.gradle): the native bergamot
+# translation stack statically linked into libbergamot_jni.so
+# (component-translate/native/) and the Mozilla translation models the app
+# downloads at runtime per language pair. Licenses verified inside the
+# vendored checkout (component-translate/native/bergamot-translator).
+# ---------------------------------------------------------------------------
+- manual: bergamot-translator
+  name: bergamot-translator
+  copyrightHolder: Mozilla
+  license: Mozilla Public License 2.0
+  licenseUrl: https://www.mozilla.org/media/MPL/2.0/index.txt
+  url: https://github.com/mozilla/bergamot-translator
+- manual: marian-dev
+  name: marian-dev (bundled in bergamot-translator)
+  copyrightHolder: Marcin Junczys-Dowmunt, the University of Edinburgh and contributors
+  license: MIT License
+  licenseUrl: https://opensource.org/licenses/MIT
+  url: https://github.com/marian-nmt/marian-dev
+- manual: intgemm
+  name: intgemm (bundled in marian-dev)
+  copyrightHolder: University of Edinburgh, Nikolay Bogoychev, Mateusz Chudyk, Kenneth Heafield, and Microsoft Corporation
+  license: MIT License
+  licenseUrl: https://opensource.org/licenses/MIT
+  url: https://github.com/kpu/intgemm
+- manual: ssplit
+  name: ssplit-cpp (bundled in bergamot-translator)
+  copyrightHolder: University of Edinburgh
+  license: Apache License 2.0 (Moses nonbreaking_prefixes data files: LGPL 2.1)
+  licenseUrl: http://www.apache.org/licenses/LICENSE-2.0.txt
+  url: https://github.com/mozilla/ssplit-cpp
+- manual: pcre2
+  name: PCRE2 (bundled by ssplit-cpp, v10.39)
+  copyrightHolder: University of Cambridge, Zoltan Herczeg
+  license: PCRE2 licence (BSD-style)
+  licenseUrl: https://www.pcre.org/licence.txt
+  url: https://www.pcre.org/
+- manual: sse2neon
+  name: sse2neon (vendored for the Android build)
+  copyrightHolder: SSE2NEON Contributors
+  license: MIT License
+  licenseUrl: https://opensource.org/licenses/MIT
+  url: https://github.com/DLTcollab/sse2neon
+- manual: mozilla-translation-models
+  name: Mozilla translation models (downloaded at runtime per language pair)
+  copyrightHolder: Mozilla
+  license: Mozilla Public License 2.0
+  licenseUrl: https://www.mozilla.org/media/MPL/2.0/index.txt
+  url: https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/

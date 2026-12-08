@@ -171,6 +171,20 @@
             android:layout_marginBottom="@dimen/text_margin"
             android:text="@string/open_video"
             app:icon="@drawable/ic_open_in_browser_white" />
+
+        <!-- translate (issue #72): offer/toggle for on-device article
+             translation; hidden unless a reliable detection finds a
+             translatable foreign-language article (or a cached translation
+             exists for the current target language). Label per state set in
+             code (offer / show-original / show-translation); flush with the
+             screen edge per the one-hand reachability design. -->
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fab_translate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/text_margin"
+            android:visibility="gone"
+            app:icon="@drawable/ic_translate_white" />
     </LinearLayout>
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton

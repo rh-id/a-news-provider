@@ -39,6 +39,7 @@ import m.co.rh.id.a_news_provider.base.util.UrlSanitizer;
 import m.co.rh.id.a_news_provider.base.provider.BaseProviderModule;
 import m.co.rh.id.a_news_provider.base.provider.DatabaseProviderModule;
 import m.co.rh.id.a_news_provider.component.network.provider.NetworkProviderModule;
+import m.co.rh.id.a_news_provider.component.translate.provider.TranslateProviderModule;
 import m.co.rh.id.anavigator.NavConfiguration;
 import m.co.rh.id.anavigator.Navigator;
 import m.co.rh.id.anavigator.StatefulView;
@@ -63,6 +64,7 @@ public class AppProviderModule implements ProviderModule {
         providerRegistry.registerModule(new BaseProviderModule());
         providerRegistry.registerModule(new DatabaseProviderModule());
         providerRegistry.registerModule(new NetworkProviderModule());
+        providerRegistry.registerModule(new TranslateProviderModule());
         providerRegistry.registerModule(new CommandProviderModule());
 
         providerRegistry.registerLazy(AppNotificationHandler.class, () -> new AppNotificationHandler(provider));

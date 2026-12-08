@@ -1,0 +1,4 @@
+/build
+native/bergamot-translator/
+native/build-android-*/
+src/main/jniLibs/

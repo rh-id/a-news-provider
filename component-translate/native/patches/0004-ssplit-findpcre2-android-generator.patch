@@ -1,0 +1,23 @@
+diff --git a/cmake/FindPCRE2.cmake b/cmake/FindPCRE2.cmake
+index 00cf67b..402af18 100644
+--- a/cmake/FindPCRE2.cmake
++++ b/cmake/FindPCRE2.cmake
+@@ -53,6 +53,18 @@ if(SSPLIT_USE_INTERNAL_PCRE2)
+     -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=true # Added for pybind11
+     )
+ 
++  # Android/Windows (spike patch): propagate the generator, make program and
++  # Android ABI/API into the nested configure. Without -G the nested CMake on
++  # Windows falls back to the host-default generator (nmake/msbuild) and fails;
++  # without ANDROID_ABI/PLATFORM the NDK toolchain defaults to armeabi-v7a at
++  # API 19, which mismatches the outer build.
++  if(CMAKE_GENERATOR)
++    list(APPEND PCRE2_CONFIGURE_OPTIONS -G "${CMAKE_GENERATOR}" -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM})
++  endif()
++  if(ANDROID)
++    list(APPEND PCRE2_CONFIGURE_OPTIONS -DANDROID_ABI=${ANDROID_ABI} -DANDROID_PLATFORM=${ANDROID_PLATFORM})
++  endif()
++
+   # set include dirs and libraries for PCRE2
+   set(PCRE2_LIBRARIES ${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_LIBDIR}/${CMAKE_STATIC_LIBRARY_PREFIX}pcre2-8${CMAKE_STATIC_LIBRARY_SUFFIX})
+   set(PCRE2_INCLUDE_DIRS "${CMAKE_BINARY_DIR}/include")

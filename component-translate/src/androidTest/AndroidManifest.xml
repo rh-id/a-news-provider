@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- BergamotJniBridgeDeviceTest.translate_supplementaryCharacters_
+         roundTripThroughEngine seeds its model via TranslationModelManager
+         (real download-if-missing); the standalone test app needs the
+         network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+</manifest>

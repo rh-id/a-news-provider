@@ -1,0 +1,101 @@
+diff --git a/intgemm/intgemm.cc b/intgemm/intgemm.cc
+index dfb54f3..b789571 100644
+--- a/intgemm/intgemm.cc
++++ b/intgemm/intgemm.cc
+@@ -14,6 +14,10 @@ CPUType RealCPUID() {
+ #if defined(WASM)
+   // emscripten does SSE4.1 but we only use up to SSSE3.
+   return CPUType::SSSE3;
++#elif defined(__aarch64__) || defined(__ARM_NEON)
++  // ARM/Android: no x86 CPUID instruction; kernels are compiled through
++  // sse2neon (NEON), report SSSE3 like the WASM build does.
++  return CPUType::SSSE3;
+ #elif defined(__INTEL_COMPILER)
+ #  ifdef INTGEMM_COMPILER_SUPPORTS_AVX512VNNI
+   if (_may_i_use_cpu_feature(_FEATURE_AVX512_VNNI)) return CPUType::AVX512VNNI;
+diff --git a/intgemm/intgemm.h b/intgemm/intgemm.h
+index bcd3be6..54aa081 100644
+--- a/intgemm/intgemm.h
++++ b/intgemm/intgemm.h
+@@ -51,6 +51,9 @@
+ 
+ #if defined(WASM)
+ // No header for CPUID since it's hard-coded.
++#elif defined(__aarch64__) || defined(__ARM_NEON)
++// ARM: no x86 CPUID; RealCPUID() is patched to report SSSE3 (kernels run via
++// sse2neon).
+ #elif defined(__INTEL_COMPILER)
+ #include <immintrin.h>
+ #elif defined(_MSC_VER)
+diff --git a/intgemm/intrinsics.h b/intgemm/intrinsics.h
+index 9f370cd..a8902f3 100644
+--- a/intgemm/intrinsics.h
++++ b/intgemm/intrinsics.h
+@@ -3,12 +3,25 @@
+ #include "intgemm/intgemm_config.h"
+ #include "types.h"
+ 
++#if defined(__aarch64__) || defined(__ARM_NEON)
++/* ARM/Android: sse2neon.h (MIT) provides the SSE/SSSE3 intrinsics below.
++ * Third-party header: silence warnings promoted to errors by -Wextra/-Werror. */
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunused-parameter"
++#pragma clang diagnostic ignored "-Wunused-function"
++#pragma clang diagnostic ignored "-Wunused-variable"
++#pragma clang diagnostic ignored "-Wpedantic"
++#pragma clang diagnostic ignored "-Wsign-compare"
++#include "3rd_party/sse2neon.h"
++#pragma clang diagnostic pop
++#else
+ #include <tmmintrin.h>
+ #include <emmintrin.h>
+ #include <xmmintrin.h>
+ #ifdef INTGEMM_COMPILER_SUPPORTS_AVX2
+ #include <immintrin.h>
+ #endif
++#endif
+ #ifdef INTGEMM_WORMHOLE
+ #include <wasm_simd128.h>
+ #endif
+diff --git a/intgemm/types.h b/intgemm/types.h
+index 81b38af..0df284a 100644
+--- a/intgemm/types.h
++++ b/intgemm/types.h
+@@ -1,11 +1,36 @@
+ #pragma once
+ #include <exception>
++#if defined(__aarch64__) || defined(__ARM_NEON)
++/* ARM/Android: NDK has no <emmintrin.h>; sse2neon.h (MIT) maps the SSE/SSSE3
++ * intrinsics used by intgemm onto NEON. Resolved via marian's src/ include dir.
++ * sse2neon is a third-party header; silence the -Wextra/-Wpedantic warnings
++ * intgemm promotes to errors (-Wall -Wextra -pedantic -Werror). */
++#pragma clang diagnostic push
++#pragma clang diagnostic ignored "-Wunused-parameter"
++#pragma clang diagnostic ignored "-Wunused-function"
++#pragma clang diagnostic ignored "-Wunused-variable"
++#pragma clang diagnostic ignored "-Wpedantic"
++#pragma clang diagnostic ignored "-Wsign-compare"
++#include "3rd_party/sse2neon.h"
++#pragma clang diagnostic pop
++#else
+ #ifdef INTGEMM_COMPILER_SUPPORTS_AVX2
+ #include <immintrin.h>
+ #endif
+ #include <emmintrin.h>
++#endif
+ 
+-#if defined(_MSC_VER) || defined(__INTEL_COMPILER)
++#if defined(__aarch64__) || defined(__ARM_NEON)
++/* ARM: NEON is baseline; gcc/clang target("sse2") attributes are x86-only and
++ * unsupported on aarch64, so disable them (same treatment as MSVC below). */
++  #define INTGEMM_SSE2
++  #define INTGEMM_SSSE3
++  #define INTGEMM_AVX2
++  #define INTGEMM_AVX512F
++  #define INTGEMM_AVX512BW
++  #define INTGEMM_AVX512DQ
++  #define INTGEMM_AVX512VNNI
++#elif defined(_MSC_VER) || defined(__INTEL_COMPILER)
+ /* MSVC does not appear to have target attributes but is also fine with just
+  * using intrinsics anywhere.
+  *

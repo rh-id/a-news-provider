@@ -118,6 +118,9 @@ public class AppSharedPreferences {
     private SerialBehaviorSubject<Boolean> mSyncOnAppOpen;
     private String mSyncOnAppOpenKey;
 
+    private SerialBehaviorSubject<Boolean> mTranslateArticlesEnabled;
+    private String mTranslateArticlesEnabledKey;
+
     // deliberately a plain pref (no SerialBehaviorSubject): nothing observes it
     // reactively, it is only polled by the sync-on-open debounce gate, so a
     // subject would just add a pointless emission on every sync request
@@ -129,6 +132,13 @@ public class AppSharedPreferences {
 
     private boolean mShowCaseRssItemList;
     private String mShowCaseRssItemListKey;
+
+    // one-shot consent flag for on-device translation model downloads
+    // (issue #72), the same plain-pref pattern as the show-case flags: polled
+    // before the only flow that can download a model, never observed
+    // reactively
+    private boolean mTranslateConsentConfirmed;
+    private String mTranslateConsentConfirmedKey;
 
     private boolean mDownloadImage;
     private String mDownloadImageKey;
@@ -165,6 +175,7 @@ public class AppSharedPreferences {
         mOpenLinksMode = new SerialBehaviorSubject<>();
         mFetchFullTextAutomatically = new SerialBehaviorSubject<>();
         mSyncOnAppOpen = new SerialBehaviorSubject<>();
+        mTranslateArticlesEnabled = new SerialBehaviorSubject<>();
         initValue();
     }
 
@@ -213,6 +224,10 @@ public class AppSharedPreferences {
                 + ".fetchFullTextAutomatically";
         mSyncOnAppOpenKey = SHARED_PREFERENCES_NAME
                 + ".syncOnAppOpen";
+        mTranslateArticlesEnabledKey = SHARED_PREFERENCES_NAME
+                + ".translateArticlesEnabled";
+        mTranslateConsentConfirmedKey = SHARED_PREFERENCES_NAME
+                + ".translateConsentConfirmed";
         mLastSyncRequestMillisKey = SHARED_PREFERENCES_NAME
                 + ".lastSyncRequestMillis";
         mShowCaseRssChannelListKey = SHARED_PREFERENCES_NAME
@@ -317,6 +332,14 @@ public class AppSharedPreferences {
         // users who prefer syncing only by hand can switch it off in settings
         boolean syncOnAppOpen = mSharedPreferences.getBoolean(mSyncOnAppOpenKey, true);
         syncOnAppOpen(syncOnAppOpen);
+        // translate articles defaults to ON (issue #72): the feature only
+        // OFFERS a translation after a reliable on-device language detection
+        // and never translates (or downloads a model) without the user's
+        // explicit consent, so a default-ON toggle carries no automatic cost;
+        // users who never want the offer can switch it off in settings
+        boolean translateArticlesEnabled = mSharedPreferences.getBoolean(
+                mTranslateArticlesEnabledKey, true);
+        translateArticlesEnabled(translateArticlesEnabled);
         // plain pref, read straight into the field (see the field javadoc for why
         // there is no subject): 0 means "never requested" and always lets the
         // first app-open sync through the debounce gate
@@ -325,6 +348,11 @@ public class AppSharedPreferences {
         setShowCaseRssChannelList(showCaseRssChannelList);
         boolean showCaseRssItemList = mSharedPreferences.getBoolean(mShowCaseRssItemListKey, false);
         setShowCaseRssItemList(showCaseRssItemList);
+        // one-shot translation consent, read through the persisting setter like
+        // the show-case flags above (false until the first accepted consent dialog)
+        boolean translateConsentConfirmed = mSharedPreferences.getBoolean(
+                mTranslateConsentConfirmedKey, false);
+        setTranslateConsentConfirmed(translateConsentConfirmed);
         boolean downloadImage = mSharedPreferences.getBoolean(mDownloadImageKey, false);
         setDownloadImage(downloadImage);
         // assign directly (do NOT use the persisting setters) — a cold start must not
@@ -899,6 +927,53 @@ public class AppSharedPreferences {
 
     public Flowable<Boolean> getIsFetchFullTextAutomaticallyFlow() {
         return Flowable.fromObservable(mFetchFullTextAutomatically.getSubject(), BackpressureStrategy.BUFFER);
+    }
+
+    /**
+     * Translate-article feature toggle (issue #72, default ON): when enabled,
+     * the article detail page may OFFER an on-device translation of a reliably
+     * detected foreign-language article. On by default because the feature is
+     * fully user-initiated - detection only decides whether to offer, the
+     * translation (and the one-time language-model download) happens only
+     * after the user accepts the consent dialog - so the toggle carries no
+     * automatic bandwidth or privacy cost; users who never want the offer can
+     * switch it off in settings (no menu entry, no detection, no banner).
+     */
+    private void translateArticlesEnabled(boolean enabled) {
+        mTranslateArticlesEnabled.onNext(enabled);
+        mExecutorService.execute(() ->
+                mSharedPreferences.edit().putBoolean(mTranslateArticlesEnabledKey, enabled)
+                        .commit());
+    }
+
+    public boolean isTranslateArticlesEnabled() {
+        Boolean value = mTranslateArticlesEnabled.getValue();
+        return value == null || value;
+    }
+
+    public void setTranslateArticlesEnabled(boolean enabled) {
+        translateArticlesEnabled(enabled);
+    }
+
+    public Flowable<Boolean> getIsTranslateArticlesEnabledFlow() {
+        return Flowable.fromObservable(mTranslateArticlesEnabled.getSubject(), BackpressureStrategy.BUFFER);
+    }
+
+    /**
+     * One-shot consent flag for on-device translation (issue #72): set true the
+     * first time the user accepts the disclosure dialog (language model
+     * download size/network/privacy) and never reset. The dialog must precede
+     * ANY model download - a model is never fetched without this flag.
+     */
+    public void setTranslateConsentConfirmed(boolean confirmed) {
+        mTranslateConsentConfirmed = confirmed;
+        mExecutorService.execute(() ->
+                mSharedPreferences.edit().putBoolean(mTranslateConsentConfirmedKey, confirmed)
+                        .commit());
+    }
+
+    public boolean isTranslateConsentConfirmed() {
+        return mTranslateConsentConfirmed;
     }
 
     public void setShowCaseRssChannelList(boolean show) {

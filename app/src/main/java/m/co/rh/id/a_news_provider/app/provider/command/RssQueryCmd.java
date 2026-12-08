@@ -9,8 +9,10 @@ import java.util.concurrent.ExecutorService;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleContentDao;
+import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleTranslationDao;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.RssDao;
 import m.co.rh.id.a_news_provider.base.entity.ArticleContent;
+import m.co.rh.id.a_news_provider.base.entity.ArticleTranslation;
 import m.co.rh.id.a_news_provider.base.entity.RssChannel;
 import m.co.rh.id.a_news_provider.base.entity.RssItem;
 import m.co.rh.id.aprovider.Provider;
@@ -20,12 +22,14 @@ public class RssQueryCmd {
     private final ExecutorService mExecutorService;
     private final RssDao mRssDao;
     private final ArticleContentDao mArticleContentDao;
+    private final ArticleTranslationDao mArticleTranslationDao;
 
     public RssQueryCmd(Provider provider) {
         mAppContext = provider.getContext().getApplicationContext();
         mExecutorService = provider.get(ExecutorService.class);
         mRssDao = provider.get(RssDao.class);
         mArticleContentDao = provider.get(ArticleContentDao.class);
+        mArticleTranslationDao = provider.get(ArticleTranslationDao.class);
     }
 
     public Single<RssChannel> getRssChannelById(long id) {
@@ -157,6 +161,41 @@ public class RssQueryCmd {
                 findNeighbor(mRssDao.findNewerRssItemGroupedByLink(channelId, isRead, isFavorite,
                         anchorEffectiveDate(anchorItem), anchorId(anchorItem))))
                 .subscribeOn(Schedulers.from(mExecutorService));
+    }
+
+    /**
+     * Loads the cached on-device translation of the given link (issue #72).
+     * Backs the detail page's translate banner: the page looks the translation
+     * up here after the TranslateArticleCmd's articleTranslationUpdated event
+     * and on page open (cached-on-open). Absence (never translated) is a
+     * normal outcome, hence the Optional instead of a nullable emission. The
+     * caller checks {@code ArticleTranslation.targetLanguage} against the
+     * wanted target language - the table keeps the LATEST translation per
+     * link, whatever its language.
+     *
+     * @param link the item link to look up
+     * @return Single emitting the cached translation, or empty when none is cached
+     */
+    public Single<Optional<ArticleTranslation>> getArticleTranslationByLink(String link) {
+        return Single.fromCallable(() ->
+                Optional.ofNullable(mArticleTranslationDao.findArticleTranslationByLink(link)))
+                .subscribeOn(Schedulers.from(mExecutorService));
+    }
+
+    /**
+     * Blocking, non-Rx surface of
+     * {@link #getArticleTranslationByLink(String)} for callers ALREADY on an
+     * executor thread (issue #72 offer evaluation runs on the shared pool —
+     * blockingGet-ing this command's Single from there would nest a pool
+     * task behind a blocked pool thread, the audit P1-1 starvation pattern).
+     * MUST be called from a background/executor thread; blocking (one
+     * indexed Room query).
+     *
+     * @param link the item link to look up
+     * @return the cached translation row, or null when none is cached
+     */
+    public ArticleTranslation getArticleTranslationByLinkSync(String link) {
+        return mArticleTranslationDao.findArticleTranslationByLink(link);
     }
 
     public Single<Integer> countRssItem() {

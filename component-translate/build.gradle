@@ -1,0 +1,125 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+android {
+    compileSdk = 37
+
+    defaultConfig {
+        minSdkVersion 21
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        // Flag to enable support for the new language APIs
+        coreLibraryDesugaringEnabled true
+
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    namespace 'm.co.rh.id.a_news_provider.component.translate'
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+    }
+}
+
+// The native bergamot engine lives outside Gradle: native/build-android.sh
+// clones bergamot-translator, applies the Android patches and compiles
+// libbergamot_jni.so per ABI into src/main/jniLibs/. checkBergamotNativeLibs
+// runs the script automatically when the .so files are absent and otherwise
+// fails the build with a pointer to the script.
+def nativeLibsDir = file('src/main/jniLibs')
+def requiredAbis = ['arm64-v8a', 'x86_64']
+// armeabi-v7a is best-effort (built by the script when it compiles); it is NOT
+// required for the build to pass.
+
+static boolean libsComplete(File base, List<String>abis) {
+    if (!base.isDirectory()) return false
+    for (String abi : abis) {
+        if (!new File(base, "${abi}/libbergamot_jni.so").isFile()) return false
+    }
+    return true
+}
+
+tasks.register('buildBergamotNative', Exec) {
+    description 'Clones/patches bergamot-translator and compiles libbergamot_jni.so for all ABIs.'
+    group 'native'
+    workingDir file('native')
+    commandLine 'bash', 'build-android.sh'
+    // fresh checkouts only: re-running a 4-ABI compile on every assemble would
+    // be far too slow; the script itself is incremental when run manually
+    onlyIf { !libsComplete(nativeLibsDir, requiredAbis) }
+    // keep -PcomponentTranslate.autoBuildNative=false for CI that only wants
+    // the clear failure message instead of a full native build
+    onlyIf { project.findProperty('componentTranslate.autoBuildNative') != 'false' }
+}
+
+tasks.register('checkBergamotNativeLibs') {
+    description 'Fails the build with a clear message when the bergamot native libraries are missing.'
+    group 'native'
+    doLast {
+        if (!libsComplete(nativeLibsDir, requiredAbis)) {
+            throw new GradleException(
+                    "Bergamot native libraries are missing from component-translate/src/main/jniLibs/ " +
+                    "(required: ${requiredAbis.join(', ')}/libbergamot_jni.so).\n" +
+                    "Build them with: bash component-translate/native/build-android.sh\n" +
+                    "The script resolves its tools from the environment: Android SDK via ANDROID_HOME or " +
+                    "ANDROID_SDK_ROOT (falls back to the sdk.dir entry of the repo-root local.properties), " +
+                    "NDK 25.2.9519653 (or the highest installed NDK) under <sdk>/ndk/, and CMake/ninja from " +
+                    "PATH first, then <sdk>/cmake/3.22.1/bin.\n" +
+                    "'gradlew :component-translate:buildBergamotNative' runs the same script; " +
+                    "'./gradlew ... -PcomponentTranslate.autoBuildNative=false' skips the automatic native " +
+                    "build (useful for CI runs that only need this failure message).")
+        }
+    }
+}
+
+preBuild.dependsOn buildBergamotNative
+buildBergamotNative.finalizedBy checkBergamotNativeLibs
+// When the libs are already present the script task is skipped (onlyIf) and
+// checkBergamotNativeLibs passes silently.
+
+// optimaize language-detector pulls full guava (18.0), whose ListenableFuture
+// class clashes with the com.google.guava:listenablefuture:1.0 stub that other
+// graph entries pull. Mirrors the app graph's resolution (androidx's canonical
+// trick): the 9999.0-empty artifact makes the stub content-free.
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'com.google.guava'
+                && details.requested.name == 'listenablefuture') {
+            details.useVersion '9999.0-empty-to-avoid-conflict-with-guava'
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring libs.desugar.jdk.libs
+
+    implementation project(':base')
+    // registry JSON parsing (pure Java, JVM-test friendly; minSdk-safe)
+    implementation libs.gson
+    // language detection (resources are VENDORED into
+    // src/main/resources/languages-subset/ because AGP strips dependency-JAR
+    // resources from the APK - see src/main/resources/languages-subset/README.md;
+    // the separate folder also avoids java-resource merge clashes with the
+    // jar's own languages/ entries). The com.intellij:annotations 12.0 (2012)
+    // transitive is excluded: it duplicates the classes of the
+    // org.jetbrains:annotations already in the graph (checkDebugDuplicateClasses).
+    implementation(libs.optimaize.language.detector) {
+        exclude group: 'com.intellij', module: 'annotations'
+    }
+
+    testImplementation libs.junit
+    // Provider/Context mocks for the provider-resolution constructor tests
+    testImplementation libs.mockito.core
+    androidTestImplementation libs.androidx.test.junit
+    androidTestImplementation libs.espresso.core
+}

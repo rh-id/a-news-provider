@@ -40,6 +40,7 @@ import m.co.rh.id.a_news_provider.app.ui.component.settings.SyncOnOpenMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.SwipeArticleNavigationMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.SwipeRowActionsMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.ThemeMenuSV;
+import m.co.rh.id.a_news_provider.app.ui.component.settings.TranslateArticlesMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.VersionMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.VolumeKeyNavigationMenuSV;
 import m.co.rh.id.a_news_provider.app.util.NotificationPermissionPolicy;
@@ -111,6 +112,11 @@ public class SettingsPage extends StatefulView<Activity> implements RssSyncMenuS
         FetchFullTextAutomaticallyMenuSV fetchFullTextAutomaticallyMenuSV =
                 new FetchFullTextAutomaticallyMenuSV();
         mStatefulViews.add(fetchFullTextAutomaticallyMenuSV);
+        // on-device translation offer sits beside the auto-fetch row: both
+        // decide how the article detail page treats a foreign article
+        // (issue #72)
+        TranslateArticlesMenuSV translateArticlesMenuSV = new TranslateArticlesMenuSV();
+        mStatefulViews.add(translateArticlesMenuSV);
         // list layout picker sits right before the one-hand mode entry (issue #58):
         // both reshape how the list itself is presented
         ListLayoutMenuSV listLayoutMenuSV = new ListLayoutMenuSV();

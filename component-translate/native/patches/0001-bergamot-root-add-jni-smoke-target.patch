@@ -1,0 +1,18 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index dc51acf..e0e3a9b 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -182,3 +182,13 @@ if(COMPILE_PYTHON)
+   add_subdirectory(bindings/python)
+ endif(COMPILE_PYTHON)
+ 
++# Android JNI smoke bridge (spike for a-news-provider #72). Builds
++# libbergamot_jni.so linking against the bergamot-translator static library.
++# The TARGET guard prevents recursion when jni-smoke/CMakeLists.txt is used as
++# a standalone top-level CMake project (AGP externalNativeBuild) and pulls the
++# parent tree in itself.
++option(COMPILE_JNI_SMOKE "Build the Android JNI smoke bridge" OFF)
++if(COMPILE_JNI_SMOKE AND NOT TARGET bergamot_jni)
++  add_subdirectory(jni-smoke)
++endif(COMPILE_JNI_SMOKE)
++

@@ -84,6 +84,7 @@ dependencies {
 
     implementation project(path: ':base')
     implementation project(path: ':component-network')
+    implementation project(path: ':component-translate')
 
     implementation libs.material
     // pinned 1.9.0: 1.10.0+ raised minSdk to 23, this app is minSdk 21

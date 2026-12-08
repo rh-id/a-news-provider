@@ -24,6 +24,7 @@ import m.co.rh.id.a_news_provider.base.util.UrlSanitizer;
 import m.co.rh.id.a_news_provider.base.provider.BaseProviderModule;
 import m.co.rh.id.a_news_provider.base.provider.DatabaseProviderModule;
 import m.co.rh.id.a_news_provider.component.network.provider.NetworkProviderModule;
+import m.co.rh.id.a_news_provider.component.translate.provider.TranslateProviderModule;
 import m.co.rh.id.anavigator.extension.dialog.ui.NavExtDialogConfig;
 import m.co.rh.id.aprovider.Provider;
 import m.co.rh.id.aprovider.ProviderModule;
@@ -49,6 +50,11 @@ public class IntegrationTestAppProviderModule implements ProviderModule {
         providerRegistry.registerModule(new DatabaseProviderModule(
                 mDbName));
         providerRegistry.registerModule(new NetworkProviderModule());
+        // on-device translation (issue #72): the RssItemDetailPage resolves the
+        // detector/engine/command from the provider in provideComponent - the
+        // same ProviderNullPointerException trap as PlaybackManager (see below)
+        // if left unregistered
+        providerRegistry.registerModule(new TranslateProviderModule());
         providerRegistry.registerModule(new CommandProviderModule());
 
         providerRegistry.registerLazy(AppNotificationHandler.class, () -> new AppNotificationHandler(provider));

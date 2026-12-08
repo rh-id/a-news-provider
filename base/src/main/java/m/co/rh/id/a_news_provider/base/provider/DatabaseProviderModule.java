@@ -5,6 +5,7 @@ import androidx.room.Room;
 import m.co.rh.id.a_news_provider.base.provider.component.AppDatabase;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.AndroidNotificationDao;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleContentDao;
+import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleTranslationDao;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.RssDao;
 import m.co.rh.id.a_news_provider.base.room.DbMigration;
 import m.co.rh.id.aprovider.Provider;
@@ -40,5 +41,7 @@ public class DatabaseProviderModule implements ProviderModule {
                 provider.get(AppDatabase.class).androidNotificationDao());
         providerRegistry.registerAsync(ArticleContentDao.class, () ->
                 provider.get(AppDatabase.class).articleContentDao());
+        providerRegistry.registerAsync(ArticleTranslationDao.class, () ->
+                provider.get(AppDatabase.class).articleTranslationDao());
     }
 }

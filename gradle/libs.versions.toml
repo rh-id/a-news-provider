@@ -25,6 +25,13 @@ volley = "1.2.1"
 # needs them)
 httpcore = "4.4.16"
 jsoup = "1.24.1"
+# registry JSON parsing for :component-translate (pure Java, minSdk-safe)
+gson = "2.11.0"
+# offline language detection for :component-translate; final upstream release,
+# Apache-2.0. Only the needed language profile FILES are vendored into
+# component-translate/src/main/resources/languages-subset/ (AGP strips dependency-JAR
+# resources); the jar itself provides the detection engine.
+optimaize-language-detector = "0.6"
 photoview = "2.3.0"
 kxml2 = "2.3.0"
 a-provider = "v0.0.27"
@@ -63,6 +70,8 @@ leakcanary-plumber = { group = "com.squareup.leakcanary", name = "plumber-androi
 volley = { group = "com.android.volley", name = "volley", version.ref = "volley" }
 httpcore = { group = "org.apache.httpcomponents", name = "httpcore", version.ref = "httpcore" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
+gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
+optimaize-language-detector = { group = "com.optimaize.languagedetector", name = "language-detector", version.ref = "optimaize-language-detector" }
 photoView = { group = "com.github.chrisbanes", name = "PhotoView", version.ref = "photoview" }
 kxml2 = { group = "net.sf.kxml", name = "kxml2", version.ref = "kxml2" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

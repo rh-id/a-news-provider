@@ -27,6 +27,7 @@ import m.co.rh.id.a_news_provider.app.util.SyncBackoffPolicy;
 import m.co.rh.id.a_news_provider.base.provider.component.AppSharedPreferences;
 import m.co.rh.id.a_news_provider.base.BaseApplication;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleContentDao;
+import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleTranslationDao;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.RssDao;
 import m.co.rh.id.a_news_provider.base.entity.RssChannel;
 import m.co.rh.id.a_news_provider.base.model.RssModel;
@@ -407,7 +408,8 @@ public class RssSyncWorker extends Worker {
      * deletion (whose own cleanup is catch-all-logged too), so the sweep doubles
      * as a self-heal for anything that path missed. Deleting cached content never
      * changes unread counts; nothing needs reloading - a fetched article is only
-     * visible on the detail page that requested it.
+     * visible on the detail page that requested it. The link-keyed translation
+     * cache (issue #72) is swept the same way, right beside it.
      *
      * @param provider      the app provider
      * @param rssRepository the repository used to run the prune update
@@ -426,6 +428,9 @@ public class RssSyncWorker extends Worker {
             }
             // article-content orphan sweep: last step of the prune, never fails the sync
             provider.get(ArticleContentDao.class).deleteOrphanArticleContent();
+            // the translation cache is link-keyed the same way (issue #72) and
+            // needs the identical sweep beside the content sweep
+            provider.get(ArticleTranslationDao.class).deleteOrphanArticleTranslation();
         } catch (Throwable throwable) {
             provider.get(ILogger.class)
                     .e(TAG, getApplicationContext()

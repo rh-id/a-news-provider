@@ -17,7 +17,7 @@ public class DbMigration {
         return new Migration[]{MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
                 MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
                 MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
-                MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16};
+                MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17};
     }
 
     public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -236,6 +236,27 @@ public class DbMigration {
             } finally {
                 db.endTransaction();
             }
+        }
+    };
+
+    /**
+     * Creates the article_translation table for the offline translation feature
+     * (issue #72): a link-keyed cache of on-device article translations, one row
+     * per link holding the LATEST translated body. The CREATE TABLE follows the
+     * exact SQL Room generates for
+     * {@link m.co.rh.id.a_news_provider.base.entity.ArticleTranslation}: every
+     * column is NOT NULL (link, target_language and translated_text are
+     * &#64;NonNull Strings, the creation stamp is a primitive long) and the
+     * primary key is the link itself (no autogenerate - the link is the
+     * identity, same shape as the article_content table of MIGRATION_13_14).
+     * No index beyond the primary key: lookups are exact link matches served by
+     * the PK. It is a brand-new table, so existing data is untouched and no
+     * backfill exists (articles are translated lazily on demand).
+     */
+    public static final Migration MIGRATION_16_17 = new Migration(16, 17) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `article_translation` (`link` TEXT NOT NULL, `target_language` TEXT NOT NULL, `translated_text` TEXT NOT NULL, `created_at` INTEGER NOT NULL, PRIMARY KEY(`link`))");
         }
     };
 

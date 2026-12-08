@@ -19,8 +19,10 @@ import java.util.concurrent.TimeUnit;
 
 import m.co.rh.id.a_news_provider.base.provider.component.AppDatabase;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleContentDao;
+import m.co.rh.id.a_news_provider.base.provider.component.dao.ArticleTranslationDao;
 import m.co.rh.id.a_news_provider.base.provider.component.dao.RssDao;
 import m.co.rh.id.a_news_provider.base.entity.ArticleContent;
+import m.co.rh.id.a_news_provider.base.entity.ArticleTranslation;
 import m.co.rh.id.a_news_provider.base.entity.RssChannel;
 import m.co.rh.id.a_news_provider.base.entity.RssItem;
 import m.co.rh.id.a_news_provider.base.model.ChannelItemCount;
@@ -83,12 +85,18 @@ import static org.junit.Assert.fail;
  * the TOTAL count and the unread subset computed in one grouped pass - and a
  * channel without any rss_item row is OMITTED (expected GROUP BY behavior; the
  * FeedHealthCmd consumer zero-fills those channels so empty feeds stay visible).
+ * <p>
+ * 9. Article-translation cache (issue #72): {@code deleteOrphanArticleTranslation}
+ * deletes exactly the rows whose link no longer exists on any rss_item row -
+ * shared links keep their cached translation while at least one item row still
+ * carries the link (mirrors the section-7 article-content behavior).
  */
 @RunWith(AndroidJUnit4.class)
 public class RssDaoTest {
     private AppDatabase mAppDatabase;
     private RssDao mRssDao;
     private ArticleContentDao mArticleContentDao;
+    private ArticleTranslationDao mArticleTranslationDao;
 
     @Before
     public void setUp() {
@@ -99,6 +107,7 @@ public class RssDaoTest {
                 .build();
         mRssDao = mAppDatabase.rssDao();
         mArticleContentDao = mAppDatabase.articleContentDao();
+        mArticleTranslationDao = mAppDatabase.articleTranslationDao();
     }
 
     @After
@@ -1599,6 +1608,62 @@ public class RssDaoTest {
         assertEquals(channelWithItems.id, counts.get(0).channel_id);
         assertEquals(1, counts.get(0).cnt);
         assertEquals(1, counts.get(0).unread);
+    }
+
+    // ==================================================================================
+    // Section 9: article-translation cache (issue #72) - orphan cleanup
+    // ==================================================================================
+
+    @Test
+    public void deleteOrphanArticleTranslation_removesOnlyLinksWithoutItemRows() {
+        RssChannel channelA = createRssChannel("http://a.com/feed", "Feed A");
+        RssChannel channelB = createRssChannel("http://b.com/feed", "Feed B");
+        // shared link exists in BOTH channels; b-only exists only in B;
+        // a-only exists only in A (the untouched control)
+        RssItem sharedInA = createRssItem("Shared A", "desc",
+                "http://test.com/shared", createDate(2026, 1, 1));
+        RssItem sharedInB = createRssItem("Shared B", "desc",
+                "http://test.com/shared", createDate(2026, 1, 1));
+        RssItem bOnly = createRssItem("B only", "desc",
+                "http://test.com/b-only", createDate(2026, 1, 2));
+        RssItem aOnly = createRssItem("A only", "desc",
+                "http://test.com/a-only", createDate(2026, 1, 3));
+        mRssDao.insertRssChannel(channelA, sharedInA, aOnly);
+        mRssDao.insertRssChannel(channelB, sharedInB, bOnly);
+        mArticleTranslationDao.upsertArticleTranslation(new ArticleTranslation(
+                "http://test.com/shared", "de", "geteilter Text", 1L));
+        mArticleTranslationDao.upsertArticleTranslation(new ArticleTranslation(
+                "http://test.com/b-only", "de", "b Text", 1L));
+        mArticleTranslationDao.upsertArticleTranslation(new ArticleTranslation(
+                "http://test.com/a-only", "de", "a Text", 1L));
+
+        // deleting channel B removes its item rows, orphaning exactly the
+        // b-only link (the shared link still exists on channel A's row)
+        mRssDao.deleteRssChannel(channelB);
+        int deleted = mArticleTranslationDao.deleteOrphanArticleTranslation();
+
+        assertEquals(1, deleted);
+        assertNotNull("Shared-link translation is kept while one item row remains",
+                mArticleTranslationDao.findArticleTranslationByLink("http://test.com/shared"));
+        assertNull("Orphaned translation is removed",
+                mArticleTranslationDao.findArticleTranslationByLink("http://test.com/b-only"));
+        assertNotNull(mArticleTranslationDao
+                .findArticleTranslationByLink("http://test.com/a-only"));
+    }
+
+    @Test
+    public void deleteOrphanArticleTranslation_withNoOrphans_deletesNothing() {
+        RssChannel rssChannel = createRssChannel("http://test.com/feed", "Feed");
+        RssItem rssItem = createRssItem("Story", "desc",
+                "http://test.com/1", createDate(2026, 1, 1));
+        mRssDao.insertRssChannel(rssChannel, rssItem);
+        mArticleTranslationDao.upsertArticleTranslation(new ArticleTranslation(
+                "http://test.com/1", "de", "übersetzt", 1L));
+
+        int deleted = mArticleTranslationDao.deleteOrphanArticleTranslation();
+
+        assertEquals(0, deleted);
+        assertNotNull(mArticleTranslationDao.findArticleTranslationByLink("http://test.com/1"));
     }
 
     private RssChannel createRssChannel(String url, String feedName) {

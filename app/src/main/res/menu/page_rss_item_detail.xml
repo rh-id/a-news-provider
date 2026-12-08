@@ -25,6 +25,11 @@
             android:title="@string/menu_read_full_article"
             app:showAsAction="collapseActionView" />
         <item
+            android:id="@+id/menu_translate"
+            android:icon="@drawable/ic_translate_black"
+            android:title="@string/menu_translate"
+            app:showAsAction="collapseActionView" />
+        <item
             android:id="@+id/menu_edit_link"
             android:icon="@drawable/ic_link_black"
             android:title="@string/menu_edit_link"

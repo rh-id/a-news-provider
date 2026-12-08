@@ -11,6 +11,7 @@ import com.android.volley.toolbox.ImageLoader;
 import java.io.File;
 
 import m.co.rh.id.a_news_provider.component.network.ArticleExtractor;
+import m.co.rh.id.a_news_provider.component.network.ArticleParagraphExtractor;
 import m.co.rh.id.a_news_provider.component.network.RssRequestFactory;
 import m.co.rh.id.a_news_provider.component.network.parser.RssFeedParser;
 import m.co.rh.id.a_news_provider.component.network.provider.cache.DiskLruBitmapCache;
@@ -62,5 +63,9 @@ public class NetworkProviderModule implements ProviderModule {
         // stateless extractor singleton: no deps, no construction cost, so lazy
         // registration keeps even the single instance out of memory until first use
         providerRegistry.registerLazy(ArticleExtractor.class, ArticleExtractor::new);
+        // stateless paragraph extractor for the translation pipeline (issue #72),
+        // same shape as ArticleExtractor: no deps, zero mutable state
+        providerRegistry.registerLazy(ArticleParagraphExtractor.class,
+                ArticleParagraphExtractor::new);
     }
 }

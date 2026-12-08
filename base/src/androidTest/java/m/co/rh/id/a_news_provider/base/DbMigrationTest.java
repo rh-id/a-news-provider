@@ -628,6 +628,62 @@ public class DbMigrationTest {
     }
 
     // ==================================================================================
+    // MIGRATION_16_17: article_translation table for the offline translation
+    // cache (issue #72)
+    // ==================================================================================
+
+    @Test
+    public void migrate16to17_createsArticleTranslationTable() throws IOException {
+        // createDatabase builds the EXACT version-16 schema from the exported
+        // 16.json (no article_translation yet)
+        SupportSQLiteDatabase db = helper.createDatabase(TEST_DB, 16);
+        insertRssChannel(db, 1, "Feed A", "https://a.com/feed");
+        insertRssItem(db, 11, 1, "https://a.com/post-1", false, false);
+        insertRssItem(db, 12, 1, "https://a.com/post-2", true, false);
+        db.close();
+
+        // runMigrationsAndValidate already checks the migrated schema against
+        // the exported 17.json (which the Room compiler regenerates on build),
+        // so a matching table shape is a precondition of reaching these asserts
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(TEST_DB, 17,
+                true, DbMigration.MIGRATION_16_17);
+
+        try {
+            // the brand-new table starts empty; existing data is untouched
+            assertEquals(0, readLong(migrated,
+                    "SELECT COUNT(link) FROM article_translation"));
+            assertEquals(2, readLong(migrated, "SELECT COUNT(id) FROM rss_item"));
+            assertEquals(1, readLong(migrated,
+                    "SELECT is_read FROM rss_item WHERE id = 12"));
+            // translation rows round-trip through the new table
+            migrated.execSQL("INSERT INTO article_translation " +
+                            "(link, target_language, translated_text, created_at) " +
+                            "VALUES (?, ?, ?, ?)",
+                    new Object[]{"https://a.com/post-1", "de", "Hallo Welt", BASE_TIME});
+            assertEquals("Hallo Welt", readString(migrated,
+                    "SELECT translated_text FROM article_translation " +
+                            "WHERE link = 'https://a.com/post-1'"));
+            assertEquals(BASE_TIME, readLong(migrated,
+                    "SELECT created_at FROM article_translation " +
+                            "WHERE link = 'https://a.com/post-1'"));
+            // the link is the primary key: a REPLACE insert upserts by link,
+            // mirroring the DAO's OnConflictStrategy.REPLACE (one row = latest
+            // translation per link)
+            migrated.execSQL("INSERT OR REPLACE INTO article_translation " +
+                            "(link, target_language, translated_text, created_at) " +
+                            "VALUES (?, ?, ?, ?)",
+                    new Object[]{"https://a.com/post-1", "de", "Hallo neue Welt", BASE_TIME + 1});
+            assertEquals(1, readLong(migrated,
+                    "SELECT COUNT(link) FROM article_translation"));
+            assertEquals("Hallo neue Welt", readString(migrated,
+                    "SELECT translated_text FROM article_translation " +
+                            "WHERE link = 'https://a.com/post-1'"));
+        } finally {
+            migrated.close();
+        }
+    }
+
+    // ==================================================================================
     // helpers: seed rows using the exact version-8 schema, read values after migration
     // ==================================================================================
 

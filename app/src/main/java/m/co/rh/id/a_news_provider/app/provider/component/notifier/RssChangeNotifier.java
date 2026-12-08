@@ -19,7 +19,9 @@ import m.co.rh.id.a_news_provider.base.model.SyncResult;
  * {@link #itemsMarkedReadAuto(Long)}), when the read-item retention window prunes
  * the archive (auto, via {@link #itemsPrunedAuto(Long)}), when an article's
  * full-text content was fetched and cached (issue #28, via
- * {@link #articleContentUpdated(String)}), and when a sync run ends with a
+ * {@link #articleContentUpdated(String)}), when an article's on-device
+ * translation was produced and cached (issue #72, via
+ * {@link #articleTranslationUpdated(String)}), and when a sync run ends with a
  * per-channel success/failure summary (issue #50, via {@link #syncSummary(SyncResult)}).
  */
 public class RssChangeNotifier {
@@ -32,6 +34,7 @@ public class RssChangeNotifier {
     private final PublishSubject<Optional<Long>> mItemsMarkedReadAutoSubject;
     private final PublishSubject<Optional<Long>> mItemsPrunedAutoSubject;
     private final PublishSubject<String> mArticleContentUpdatedSubject;
+    private final PublishSubject<String> mArticleTranslationUpdatedSubject;
     private final PublishSubject<SyncResult> mSyncSummarySubject;
 
     public RssChangeNotifier() {
@@ -44,6 +47,7 @@ public class RssChangeNotifier {
         mItemsMarkedReadAutoSubject = PublishSubject.create();
         mItemsPrunedAutoSubject = PublishSubject.create();
         mArticleContentUpdatedSubject = PublishSubject.create();
+        mArticleTranslationUpdatedSubject = PublishSubject.create();
         mSyncSummarySubject = PublishSubject.create();
     }
 
@@ -148,6 +152,22 @@ public class RssChangeNotifier {
     }
 
     /**
+     * Emits an article-translation-updated event: the on-device translation of
+     * the article with the given link was produced and cached in the
+     * article_translation table (issue #72). Raised by TranslateArticleCmd
+     * after its successful cache write; an open detail page for that link
+     * subscribes to show the translated body (Stage C). Deliberately a
+     * SEPARATE subject from the article-content stream: fetching content and
+     * translating it are different stages with different consumers, and the
+     * translation event must not re-trigger reader-mode logic.
+     *
+     * @param link the link of the article whose translation became available
+     */
+    public void articleTranslationUpdated(String link) {
+        mArticleTranslationUpdatedSubject.onNext(link);
+    }
+
+    /**
      * Emits the per-channel success/failure summary of one finished sync run
      * (issue #50). Raised directly by RssSyncWorker at the end of doWork()
      * (worker-emits-directly, same precedent as the auto mark-read event the
@@ -242,6 +262,16 @@ public class RssChangeNotifier {
      */
     public Flowable<String> getArticleContentUpdated() {
         return Flowable.fromObservable(mArticleContentUpdatedSubject, BackpressureStrategy.BUFFER);
+    }
+
+    /**
+     * Provides a Flowable stream of article-translation-updated events (issue #72).
+     *
+     * @return Flowable that emits the link of the article whose on-device
+     * translation was produced and cached
+     */
+    public Flowable<String> getArticleTranslationUpdated() {
+        return Flowable.fromObservable(mArticleTranslationUpdatedSubject, BackpressureStrategy.BUFFER);
     }
 
     /**

@@ -41,13 +41,17 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 
+import co.rh.id.lib.rx3_utils.subject.SerialBehaviorSubject;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.BackpressureStrategy;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import m.co.rh.id.a_news_provider.R;
 import m.co.rh.id.a_news_provider.app.constants.Routes;
@@ -56,6 +60,7 @@ import m.co.rh.id.a_news_provider.app.provider.command.BaseRssItemsCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.FetchArticleContentCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.PagedRssItemsCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.RssQueryCmd;
+import m.co.rh.id.a_news_provider.app.provider.command.TranslateArticleCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.UpdateRssItemIsFavoriteCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.UpdateRssItemIsReadCmd;
 import m.co.rh.id.a_news_provider.app.provider.component.LinkOpener;
@@ -68,16 +73,25 @@ import m.co.rh.id.a_news_provider.app.ui.component.image.ImageViewerSVDialog;
 import m.co.rh.id.a_news_provider.app.ui.component.rss.EditRssLinkSVDialog;
 import m.co.rh.id.a_news_provider.app.ui.KeyEventHandler;
 import m.co.rh.id.a_news_provider.app.util.ReadingTypography;
+import m.co.rh.id.a_news_provider.app.util.TargetLanguagePolicy;
 import m.co.rh.id.a_news_provider.app.util.UiUtils;
 import m.co.rh.id.a_news_provider.app.util.VideoUrlPolicy;
 import m.co.rh.id.a_news_provider.base.provider.component.AppSharedPreferences;
 import m.co.rh.id.a_news_provider.base.entity.ArticleContent;
+import m.co.rh.id.a_news_provider.base.entity.ArticleTranslation;
 import m.co.rh.id.a_news_provider.base.entity.RssChannel;
 import m.co.rh.id.a_news_provider.base.entity.RssItem;
 import m.co.rh.id.a_news_provider.base.util.RssItemCategories;
 import m.co.rh.id.a_news_provider.base.provider.component.notifier.DeviceStatusNotifier;
 import m.co.rh.id.a_news_provider.base.ui.SwipeGestureDetector;
 import m.co.rh.id.a_news_provider.base.util.UrlSanitizer;
+import m.co.rh.id.a_news_provider.component.network.ArticleParagraphExtractor;
+import m.co.rh.id.a_news_provider.component.translate.DetectionResult;
+import m.co.rh.id.a_news_provider.component.translate.LanguageDetector;
+import m.co.rh.id.a_news_provider.component.translate.NativeBergamot;
+import m.co.rh.id.a_news_provider.component.translate.TranslationEngine;
+import m.co.rh.id.a_news_provider.component.translate.TranslationLocales;
+import m.co.rh.id.a_news_provider.component.translate.provider.UnmeteredNetworkRequiredException;
 import m.co.rh.id.alogger.ILogger;
 import m.co.rh.id.anavigator.NavRoute;
 import m.co.rh.id.anavigator.RouteOptions;
@@ -87,6 +101,8 @@ import m.co.rh.id.anavigator.component.INavigator;
 import m.co.rh.id.anavigator.component.NavActivityLifecycle;
 import m.co.rh.id.anavigator.component.NavOnRequestPermissionResult;
 import m.co.rh.id.anavigator.component.RequireComponent;
+import m.co.rh.id.anavigator.extension.dialog.ui.NavExtDialogConfig;
+import m.co.rh.id.anavigator.extension.dialog.ui.ProgressSVDialog;
 import m.co.rh.id.aprovider.Provider;
 
 public class RssItemDetailPage extends StatefulView<Activity> implements RequireComponent<Provider>, NavOnRequestPermissionResult, View.OnClickListener, Toolbar.OnMenuItemClickListener, AppBarSV.OnMenuCreated, KeyEventHandler, NavActivityLifecycle<Activity> {
@@ -170,6 +186,37 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
     // strip-tracking toggle at CLICK time (transient: page fields participate
     // in NavRoute serialization)
     private transient LinkOpener mLinkOpener;
+    // on-device translation (issue #72 stage C): command + engine-side
+    // collaborators resolved in provideComponent (transient: page fields
+    // participate in NavRoute serialization)
+    private transient TranslateArticleCmd mTranslateArticleCmd;
+    private transient ArticleParagraphExtractor mParagraphExtractor;
+    private transient LanguageDetector mLanguageDetector;
+    private transient TranslationEngine mTranslationEngine;
+    private transient NavExtDialogConfig mNavExtDialogConfig;
+    private transient MenuItem mTranslateMenuItem;
+    // translation display state (issue #72 stage C). mShowingTranslated drives
+    // the text_content swap between mOriginalBody (captured right before the
+    // first swap to the translated body) and mTranslatedBody (plain text with
+    // \n\n paragraph breaks). mTranslationOfferSource/Target hold the pending
+    // offer's pair while the banner is in its offer state; mTranslationTarget
+    // is the pair code of the cached translation backing mTranslatedBody.
+    // transient: page fields participate in NavRoute serialization
+    private transient SerialBehaviorSubject<Boolean> mShowingTranslated;
+    private transient String mTranslationOfferSource;
+    private transient String mTranslationOfferTarget;
+    private transient String mTranslatedBody;
+    private transient String mTranslationTarget;
+    private transient CharSequence mOriginalBody;
+    // in-flight guard for the translation command (one at a time; the progress
+    // dialog is driven by it)
+    private transient boolean mTranslationInFlight;
+    // monotonic guard so a stale offer evaluation (body changed while the
+    // detection was running) never configures the banner
+    private transient int mTranslationOfferGeneration;
+    // the progress dialog's args, held while a translation runs so the model
+    // download progress can update the dialog message live
+    private transient ProgressSVDialog.Args mTranslationProgressArgs;
 
     public RssItemDetailPage() {
         mAppBarSV = new AppBarSV(R.menu.page_rss_item_detail);
@@ -200,6 +247,17 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
         mRssQueryCmd = mSvProvider.get(RssQueryCmd.class);
         mFetchArticleContentCmd = mSvProvider.get(FetchArticleContentCmd.class);
         mLinkOpener = mSvProvider.get(LinkOpener.class);
+        // on-device translation (issue #72 stage C): the command, detector
+        // and engine resolve LAZILY on the executor (see
+        // resolveTranslationCollaborators) — their first touch parses the
+        // model registry and 53 language profiles and loads the 20 MB native
+        // library, none of which belongs on the main thread (audit P2-2).
+        // The dialog config is a cheap library object and stays eager. The
+        // subject starts at FALSE (original body shown) before any
+        // subscription replays it.
+        mParagraphExtractor = mSvProvider.get(ArticleParagraphExtractor.class);
+        mNavExtDialogConfig = mSvProvider.get(NavExtDialogConfig.class);
+        mShowingTranslated = new SerialBehaviorSubject<>(Boolean.FALSE);
         // the playback manager is APP-SCOPED: resolved from the global provider
         // (like PagedRssItemsCmd below), so this page and the mini-player bar /
         // MainActivity PiP logic observe the same session (registered in both
@@ -288,6 +346,59 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
                                 loadAndRenderFullContent();
                             }
                         }));
+        // on-device translation (issue #72 stage C): when the translation of
+        // THIS item's link completes anywhere in the app (this page's banner
+        // action, or a replaced page instance that started it), load the
+        // cached row and swap the body to the translated text. A popped or
+        // replaced page never sees the event: its subscriptions are disposed
+        // with the page, while the translation still lands in the database
+        // for the next open (the command is app-scoped, harmless by design).
+        mRxDisposer.add("rssChangeNotifier.articleTranslationUpdated",
+                mSvProvider.get(RssChangeNotifier.class).getArticleTranslationUpdated()
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(link -> {
+                            if (mRssItem != null && link != null
+                                    && link.equals(mRssItem.link)) {
+                                loadAndRenderTranslation();
+                            }
+                        }));
+        // translation display toggle (issue #72 stage C): the subject replays
+        // its current value on subscribe, so the initial application happens
+        // here too (FALSE → no-op, the original body is what render paths
+        // already put on screen). The swap always re-applies the user's
+        // reading typography over the newly set text and scrolls back to top,
+        // mirroring the reader-mode render.
+        mRxDisposer.add("translation.showingTranslated",
+                Flowable.fromObservable(mShowingTranslated.getSubject(),
+                                BackpressureStrategy.BUFFER)
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(showing -> {
+                            if (mPageView == null) {
+                                return;
+                            }
+                            TextView textView =
+                                    mPageView.findViewById(R.id.text_content);
+                            if (Boolean.TRUE.equals(showing)) {
+                                if (mTranslatedBody == null) {
+                                    return;
+                                }
+                                if (mOriginalBody == null) {
+                                    mOriginalBody = textView.getText();
+                                }
+                                textView.setText(mTranslatedBody);
+                            } else {
+                                if (mOriginalBody == null) {
+                                    return;
+                                }
+                                textView.setText(mOriginalBody);
+                            }
+                            ReadingTypography.from(mAppSharedPreferences)
+                                    .applyToBody(textView);
+                            ScrollView scrollView =
+                                    mPageView.findViewById(R.id.scroll_content);
+                            scrollView.scrollTo(0, 0);
+                            updateTranslateBannerUi();
+                        }));
         // SettingsPage can be pushed on top of this page (menu_reading_settings) and
         // a-navigator's popInternal only disposes the popped route, so this page's
         // retained View is re-shown without createView() re-running. Without this
@@ -320,6 +431,13 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
         fabOpenVideo.setOnClickListener(this);
         Button fabPlayAudio = view.findViewById(R.id.fab_play_audio);
         fabPlayAudio.setOnClickListener(this);
+        // translate offer/toggle action (issue #72 stage C): one actionable
+        // FAB for both states (offer → consent/translate, translation shown
+        // → toggle back to the original), mirroring fab_open_link on the
+        // opposite corner; the label carries the current action for TalkBack
+        ExtendedFloatingActionButton fabTranslate =
+                view.findViewById(R.id.fab_translate);
+        fabTranslate.setOnClickListener(v -> onTranslateBannerClicked());
         bindRssItem(activity, view);
         return view;
     }
@@ -417,6 +535,12 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
         // if the user navigates away, the content still lands in the database
         // for the next open.
         maybeAutoFetchFullText();
+        // translate offer/cached-on-open (issue #72 stage C): after the body
+        // (the description at bind time) is on screen, evaluate whether to
+        // OFFER a translation - a cached translation into the current target
+        // shows the toggle banner immediately, a reliable foreign-language
+        // detection shows the offer, everything else keeps the banner hidden
+        maybeEvaluateTranslationOffer();
         // PiP chrome (issue #69 phase 2, R4): a PiP window resize fires
         // onConfigurationChanged -> reBuildAllRoute, so a REBUILT view must
         // hide its reading chrome too; outside PiP this restores the
@@ -435,6 +559,7 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
         if (mPageView == null || mRssItem == null) {
             return;
         }
+        clearTranslationDisplay();
         TextView textView = mPageView.findViewById(R.id.text_content);
         String desc = mRssItem.description;
         if (desc != null && !desc.isEmpty()) {
@@ -676,6 +801,10 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
         if (mPageView == null || articleContent == null) {
             return;
         }
+        // the body is about to change: a translation of the previous body is
+        // stale, and the fresh full text is what the offer evaluation below
+        // must detect against
+        clearTranslationDisplay();
         mReaderMode = true;
         // remember what is on screen: the background refresh (issue #28)
         // compares against this before re-rendering
@@ -698,6 +827,10 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
                             ScrollView scrollView =
                                     mPageView.findViewById(R.id.scroll_content);
                             scrollView.scrollTo(0, 0);
+                            // the reader body replaced the description: re-run
+                            // the translation offer evaluation against it
+                            // (issue #72 stage C)
+                            maybeEvaluateTranslationOffer();
                         }, throwable -> mLogger.e(TAG, throwable.getMessage(), throwable)));
     }
 
@@ -736,6 +869,544 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
     private void resetFetchState() {
         mFetchInFlight = false;
         setLoadingIndicator(false);
+    }
+
+    // ========================================================================
+    // On-device translation (issue #72 stage C)
+    //
+    // Detection only ever decides whether to OFFER a translation - nothing is
+    // translated or downloaded automatically. The offer needs: the feature
+    // setting on, the native bergamot library present, a RELIABLE detection,
+    // a detected language different from the UI locale, and an available
+    // engine pair for the resolved target. The first translate action asks
+    // for consent once (disclosure dialog: model size, unmetered Wi-Fi
+    // download, fully on-device processing) and only then runs the command.
+    // ========================================================================
+
+    /**
+     * True when the translate feature may show anything at all: the setting
+     * on AND the native bergamot library loaded. Feature off or library
+     * missing → no menu item, no detection, no banner.
+     * <p>
+     * Note: {@link NativeBergamot#NATIVE_LIBRARY_AVAILABLE} triggers the
+     * one-time {@code System.loadLibrary} of the 20 MB .so in its static
+     * initializer — acceptable once even on the main thread (a class-load,
+     * not a parse); everything heavier than that stays on the executor.
+     */
+    private boolean isTranslationFeatureAvailable() {
+        return mAppSharedPreferences != null
+                && mAppSharedPreferences.isTranslateArticlesEnabled()
+                && NativeBergamot.NATIVE_LIBRARY_AVAILABLE;
+    }
+
+    /**
+     * First-touch resolution of the heavy translation collaborators (the
+     * app-scoped command → engine → model registry, the language detector →
+     * 53 profile parses, all through the lazy provider registrations).
+     * Idempotent and synchronized; MUST be called from an executor thread —
+     * the only caller is the executor-side offer evaluation (audit P2-2:
+     * provideComponent no longer touches these on the main thread). The
+     * page's click paths (consent dialog, translate command) are only
+     * reachable AFTER an offer was evaluated, so the collaborators are
+     * resolved by then.
+     */
+    private synchronized void resolveTranslationCollaborators() {
+        if (mSvProvider == null) {
+            return;
+        }
+        if (mTranslateArticleCmd == null) {
+            mTranslateArticleCmd = mSvProvider.get(TranslateArticleCmd.class);
+        }
+        if (mLanguageDetector == null) {
+            mLanguageDetector = mSvProvider.get(LanguageDetector.class);
+        }
+        if (mTranslationEngine == null) {
+            mTranslationEngine = mSvProvider.get(TranslationEngine.class);
+        }
+    }
+
+    /**
+     * Reflects the feature availability onto the toolbar action (called from
+     * {@link #onMenuCreated(Menu)}).
+     */
+    private void updateTranslateMenuItem() {
+        if (mTranslateMenuItem != null) {
+            mTranslateMenuItem.setVisible(isTranslationFeatureAvailable());
+        }
+    }
+
+    /**
+     * Evaluates whether the current body should carry a translate banner
+     * (issue #72 stage C). Runs AFTER a body render - on bind (description)
+     * and again whenever the reader content replaces the body - because the
+     * offer must always describe the text actually on screen. The heavy work
+     * (plain-text extraction, language detection, pair lookups) runs on the
+     * executor; only the banner configuration is posted back to the main
+     * thread, through the page's disposed Rx subscription. The generation
+     * counter drops evaluations that were overtaken by a body change.
+     * <p>
+     * Cached-on-open: a cached translation into the CURRENT target language
+     * switches the banner straight into its toggle state (offer state
+     * skipped). The cached translation itself is never auto-shown - showing
+     * it stays one explicit tap away, exactly like translating would be.
+     */
+    private void maybeEvaluateTranslationOffer() {
+        if (mPageView == null || mRssItem == null) {
+            return;
+        }
+        if (!isTranslationFeatureAvailable()) {
+            hideTranslateBanner();
+            return;
+        }
+        String link = mRssItem.link;
+        if (link == null || link.trim().isEmpty()) {
+            return;
+        }
+        // snapshot the body source on the main thread before hopping to the
+        // executor: the reader-mode content when present, the feed description
+        // otherwise (exactly what text_content currently renders)
+        String bodyHtml = (mReaderMode && mRenderedArticleContent != null)
+                ? mRenderedArticleContent : mRssItem.description;
+        int generation = ++mTranslationOfferGeneration;
+        mRxDisposer.add("translationOfferEvaluate",
+                Single.fromCallable(() -> evaluateTranslationOffer(link, bodyHtml))
+                        .subscribeOn(Schedulers.from(mExecutorService))
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(offer -> applyTranslationOffer(offer, generation, link),
+                                throwable -> mLogger.e(TAG, throwable.getMessage(),
+                                        throwable)));
+    }
+
+    /**
+     * The executor-side half of the offer evaluation: looks the cached
+     * translation up, flattens the body HTML to plain text, detects its
+     * language, resolves the target via {@link TargetLanguagePolicy} (the two
+     * pair answers are its only engine inputs) and reports whether the cache
+     * already holds that exact translation. Every engine call uses the
+     * blocking {@code *Sync} surface DIRECTLY — this whole method runs on the
+     * command executor thread, so the Rx variants would nest a pool task
+     * behind this blocked pool thread (the issue #72 audit P1-1 starvation).
+     * A failure in any step degrades that step to its "unavailable" answer
+     * instead of killing the evaluation.
+     *
+     * @param link     the current item's link (validated by the caller)
+     * @param bodyHtml the rendered body's HTML source, may be null
+     * @return the evaluation result, never null
+     */
+    private TranslationOffer evaluateTranslationOffer(String link, String bodyHtml) {
+        // first-touch resolution of the heavy collaborators happens HERE on
+        // the executor, never in provideComponent on the main thread (P2-2)
+        resolveTranslationCollaborators();
+        ArticleTranslation cachedTranslation = null;
+        try {
+            cachedTranslation = mRssQueryCmd.getArticleTranslationByLinkSync(link);
+        } catch (Throwable throwable) {
+            mLogger.e(TAG, throwable.getMessage(), throwable);
+        }
+        DetectionResult detection = null;
+        if (bodyHtml != null && !bodyHtml.trim().isEmpty()) {
+            try {
+                List<String> paragraphs =
+                        mParagraphExtractor.extractParagraphs(bodyHtml);
+                if (!paragraphs.isEmpty()) {
+                    String plainText = String.join("\n\n", paragraphs);
+                    detection = mLanguageDetector.detectSync(plainText);
+                }
+            } catch (Throwable throwable) {
+                mLogger.e(TAG, throwable.getMessage(), throwable);
+            }
+        }
+        // DetectionResult.getLocale() is already normalized to the registry
+        // pair code; null locale + unreliable flag both mean "undetermined"
+        String detectedLanguage = detection != null
+                && detection.isReliable()
+                && detection.getLocale() != null
+                ? detection.getLocale() : null;
+        // the device UI locale decides what "foreign" means (normalized the
+        // same way the engine's registry keys are)
+        String uiPairCode = TranslationLocales.normalizeToPairCode(
+                Locale.getDefault().toLanguageTag());
+        boolean pairToUi = false;
+        boolean pairToEn = false;
+        if (detectedLanguage != null) {
+            try {
+                pairToUi = mTranslationEngine
+                        .isPairAvailableSync(detectedLanguage, uiPairCode);
+            } catch (Throwable throwable) {
+                mLogger.e(TAG, throwable.getMessage(), throwable);
+            }
+            try {
+                pairToEn = mTranslationEngine
+                        .isPairAvailableSync(detectedLanguage,
+                                TargetLanguagePolicy.ENGLISH_PAIR_CODE);
+            } catch (Throwable throwable) {
+                mLogger.e(TAG, throwable.getMessage(), throwable);
+            }
+        }
+        String target = TargetLanguagePolicy.resolveTarget(
+                detectedLanguage, uiPairCode, pairToUi, pairToEn);
+        boolean cachedForTarget = cachedTranslation != null
+                && target != null
+                && target.equals(cachedTranslation.targetLanguage)
+                && cachedTranslation.translatedText != null
+                && !cachedTranslation.translatedText.isEmpty();
+        return new TranslationOffer(detectedLanguage, target,
+                cachedTranslation, cachedForTarget);
+    }
+
+    /**
+     * The main-thread half of the offer evaluation: configures the banner
+     * from the executor's result. Drops results for a body that changed
+     * meanwhile (generation) or an item the page no longer shows (rebind).
+     */
+    private void applyTranslationOffer(TranslationOffer offer, int generation,
+                                       String link) {
+        if (mPageView == null || mRssItem == null
+                || generation != mTranslationOfferGeneration
+                || !link.equals(mRssItem.link)) {
+            return;
+        }
+        if (offer.cachedForTarget) {
+            // cached-on-open: skip the offer, show the toggle banner
+            // immediately (the translation itself is not auto-shown)
+            mTranslationOfferSource = null;
+            mTranslationOfferTarget = null;
+            mTranslatedBody = offer.cachedTranslation.translatedText;
+            mTranslationTarget = offer.cachedTranslation.targetLanguage;
+            mShowingTranslated.onNext(Boolean.FALSE);
+            showTranslateBanner();
+            updateTranslateBannerUi();
+        } else if (offer.targetLanguage != null && offer.detectedLanguage != null) {
+            mTranslationOfferSource = offer.detectedLanguage;
+            mTranslationOfferTarget = offer.targetLanguage;
+            mTranslatedBody = null;
+            mTranslationTarget = null;
+            mShowingTranslated.onNext(Boolean.FALSE);
+            showTranslateBanner();
+            updateTranslateBannerUi();
+        } else {
+            hideTranslateBanner();
+        }
+    }
+
+    /**
+     * The banner's single click action for both states: while a translation
+     * is loaded it toggles between the translated body and the original;
+     * while an offer is pending it starts the consent-then-translate flow
+     * (the same flow the menu_translate toolbar action runs).
+     */
+    private void onTranslateBannerClicked() {
+        if (mTranslatedBody != null) {
+            toggleTranslated();
+        } else {
+            onTranslateTriggered();
+        }
+    }
+
+    /**
+     * Starts the translate flow for the pending offer: consent FIRST (the
+     * one-shot disclosure dialog must precede ANY model download - a model
+     * is never fetched without the user accepting it), then the translation.
+     */
+    private void onTranslateTriggered() {
+        if (mRssItem == null || mTranslationInFlight) {
+            return;
+        }
+        String source = mTranslationOfferSource;
+        String target = mTranslationOfferTarget;
+        if (source == null || target == null) {
+            return;
+        }
+        if (mAppSharedPreferences.isTranslateConsentConfirmed()) {
+            startTranslation(source, target);
+        } else {
+            pushConsentDialog();
+        }
+    }
+
+    /**
+     * Pushes the one-shot consent dialog (a-navigator-extension-dialog
+     * ConfirmSVDialog, same usage pattern as HomePage's dialog routes): the
+     * disclosure explains the one-time language-model download (~13-45 MB,
+     * unmetered Wi-Fi only) and that translation runs fully offline on the
+     * device afterwards - no article content ever leaves it. Confirming
+     * persists the consent flag and proceeds straight into the translation.
+     */
+    private void pushConsentDialog() {
+        Context context = mSvProvider.getContext();
+        mNavigator.push(mNavExtDialogConfig.route_confirmDialog(),
+                mNavExtDialogConfig.args_confirmDialog(
+                        context.getString(R.string.translate_dialog_title),
+                        context.getString(R.string.translate_dialog_message)),
+                (navigator, navRoute, activity, currentView) -> {
+                    Boolean confirmed =
+                            mNavExtDialogConfig.result_confirmDialog(navRoute);
+                    if (confirmed != null && confirmed) {
+                        mAppSharedPreferences.setTranslateConsentConfirmed(true);
+                        // the offer is still pending: proceed to the translation
+                        if (mRssItem != null && !mTranslationInFlight
+                                && mTranslationOfferSource != null
+                                && mTranslationOfferTarget != null) {
+                            startTranslation(mTranslationOfferSource,
+                                    mTranslationOfferTarget);
+                        }
+                    }
+                });
+    }
+
+    /**
+     * Runs the translation command (force: the manual action must overwrite
+     * an existing cached row) and shows the progress dialog while it works,
+     * including a model download. The download progress subscription only
+     * switches the message to the percent form while a download is actually
+     * in flight (1..99): the engine's progress processor replays its current
+     * value on subscribe (0 idle / 100 finished), both of which fall back to
+     * the generic translating message - kept deliberately simple and robust.
+     * The progress dialog itself is NOT user-cancellable (the library dialog
+     * swallows back presses); even if it ever got popped by an external
+     * navigation event, the command is app-scoped and would keep running,
+     * completing into the article_translation cache for the next open.
+     */
+    private void startTranslation(String source, String target) {
+        if (mTranslationInFlight || mRssItem == null) {
+            return;
+        }
+        mTranslationInFlight = true;
+        Context context = mSvProvider.getContext();
+        mTranslationProgressArgs = mNavExtDialogConfig.args_progressDialog(
+                context.getString(R.string.menu_translate),
+                context.getString(R.string.translate_progress_translating));
+        mNavigator.push(mNavExtDialogConfig.route_progressDialog(),
+                mTranslationProgressArgs);
+        mRxDisposer.add("translationModelDownloadProgress",
+                mTranslationEngine.modelDownloadProgress()
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(percent -> {
+                            if (mTranslationProgressArgs == null) {
+                                return;
+                            }
+                            if (percent > 0 && percent < 100) {
+                                mTranslationProgressArgs.updateMessage(context
+                                        .getString(R.string.translate_progress_downloading,
+                                                percent));
+                            } else {
+                                mTranslationProgressArgs.updateMessage(context
+                                        .getString(R.string.translate_progress_translating));
+                            }
+                        }, throwable -> mLogger.e(TAG, throwable.getMessage(),
+                                throwable)));
+        mRxDisposer.add("translateArticle",
+                mTranslateArticleCmd.executeForce(mRssItem, source, target)
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(success -> {
+                            dismissTranslationProgressDialog();
+                            if (!success) {
+                                Toast.makeText(context, R.string.translation_failed,
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                            // on success the render goes through the
+                            // articleTranslationUpdated event subscription
+                        }, throwable -> {
+                            dismissTranslationProgressDialog();
+                            mLogger.e(TAG, throwable.getMessage(), throwable);
+                            if (throwable instanceof UnmeteredNetworkRequiredException) {
+                                // the model download was refused on a metered
+                                // (or unknown) network — guide the user to Wi-Fi
+                                Toast.makeText(context,
+                                        R.string.translate_error_unmetered,
+                                        Toast.LENGTH_SHORT).show();
+                            } else {
+                                Toast.makeText(context, R.string.translation_failed,
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        }));
+    }
+
+    /**
+     * Ends the translation run: releases the progress args and pops the
+     * progress dialog (it sits on top of this page while the command runs),
+     * and retires the download-progress subscription by replacing it with a
+     * disposed one under the same RxDisposer key (a re-add disposes the
+     * prior subscription, the page's openNeighbor pattern).
+     */
+    private void dismissTranslationProgressDialog() {
+        mTranslationInFlight = false;
+        mTranslationProgressArgs = null;
+        mRxDisposer.add("translationModelDownloadProgress", Disposable.disposed());
+        // pop ONLY when the progress dialog is still the top route (audit
+        // P2-4): an external navigation while the command ran (a crash
+        // restore, next/prev replace) may already have removed it — popping
+        // blindly then would dismiss THIS page under the user
+        NavRoute currentRoute = mNavigator.getCurrentRoute();
+        String progressDialogRoute = mNavExtDialogConfig.route_progressDialog();
+        if (currentRoute != null && progressDialogRoute != null
+                && progressDialogRoute.equals(currentRoute.getRouteName())) {
+            mNavigator.pop();
+        } else {
+            mLogger.d(TAG, "Translation progress dialog no longer on top; skip pop");
+        }
+    }
+
+    /**
+     * Loads the cached translation of the current item's link (through
+     * RssQueryCmd, the page's existing live-lookup path) and renders it. Used
+     * by the articleTranslationUpdated event subscription; a popped/replaced
+     * page disposes the lookup with itself.
+     */
+    private void loadAndRenderTranslation() {
+        if (mRssItem == null) {
+            return;
+        }
+        String link = mRssItem.link;
+        if (link == null || link.trim().isEmpty()) {
+            return;
+        }
+        mRxDisposer.add("loadArticleTranslation",
+                mRssQueryCmd.getArticleTranslationByLink(link)
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(articleTranslationOptional ->
+                                        articleTranslationOptional
+                                                .ifPresent(this::applyTranslationRow),
+                                throwable -> mLogger.e(TAG, throwable.getMessage(),
+                                        throwable)));
+    }
+
+    /**
+     * Renders the given cached translation row (issue #72): the swap itself
+     * runs through the mShowingTranslated subscription (TRUE branch), which
+     * captures the pre-swap body as the toggle-back original, applies the
+     * user's reading typography and scrolls to top. The banner flips into
+     * its toggle state; the offer (if any) is consumed.
+     */
+    private void applyTranslationRow(ArticleTranslation row) {
+        if (mPageView == null || mRssItem == null || row == null) {
+            return;
+        }
+        if (row.translatedText == null || row.translatedText.isEmpty()) {
+            return;
+        }
+        mTranslatedBody = row.translatedText;
+        mTranslationTarget = row.targetLanguage;
+        mTranslationOfferSource = null;
+        mTranslationOfferTarget = null;
+        mShowingTranslated.onNext(Boolean.TRUE);
+        showTranslateBanner();
+    }
+
+    /**
+     * Flips the display between the translated body and the original through
+     * the mShowingTranslated subject (its subscription performs the swap and
+     * re-labels the banner).
+     */
+    private void toggleTranslated() {
+        Boolean showing = mShowingTranslated.getValue();
+        mShowingTranslated.onNext(Boolean.TRUE.equals(showing)
+                ? Boolean.FALSE : Boolean.TRUE);
+    }
+
+    /**
+     * Refreshes the banner's label and content description from the current
+     * state: the offer ("Translate from X"), the "Translated · Show original"
+     * label while the translation is on screen, or the "Show translation"
+     * label while the original is restored. The label doubles as the content
+     * description so TalkBack always reads the CURRENT action, and the
+     * banner stays a single actionable view with a clear label.
+     */
+    private void updateTranslateBannerUi() {
+        if (mPageView == null) {
+            return;
+        }
+        ExtendedFloatingActionButton fab = mPageView.findViewById(R.id.fab_translate);
+        if (fab.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        Context context = mSvProvider.getContext();
+        String label;
+        if (mTranslatedBody != null) {
+            label = context.getString(Boolean.TRUE.equals(mShowingTranslated.getValue())
+                    ? R.string.translate_banner_show_original
+                    : R.string.translate_banner_show_translation);
+        } else if (mTranslationOfferSource != null
+                && mTranslationOfferTarget != null) {
+            // localized language display name: "Translate from Estonian"
+            String languageName = TargetLanguagePolicy
+                    .toDisplayLocale(mTranslationOfferSource)
+                    .getDisplayName(Locale.getDefault());
+            label = context.getString(R.string.translate_banner_offer, languageName);
+        } else {
+            return;
+        }
+        fab.setText(label);
+        fab.setContentDescription(label);
+        // setText alone leaves an ExtendedFAB inflated without text in its
+        // shrunk (icon-only) state — extend() expands it to show the label
+        fab.extend();
+    }
+
+    private void showTranslateBanner() {
+        if (mPageView == null) {
+            return;
+        }
+        ExtendedFloatingActionButton fab = mPageView.findViewById(R.id.fab_translate);
+        fab.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Hides the banner and clears the pending offer. The toggle state is
+     * deliberately kept when a body re-render hides the banner only
+     * temporarily - {@link #clearTranslationDisplay()} clears it explicitly
+     * when the body itself changed.
+     */
+    private void hideTranslateBanner() {
+        mTranslationOfferSource = null;
+        mTranslationOfferTarget = null;
+        if (mPageView == null) {
+            return;
+        }
+        ExtendedFloatingActionButton fab = mPageView.findViewById(R.id.fab_translate);
+        fab.setVisibility(View.GONE);
+    }
+
+    /**
+     * Clears the translation display state when the rendered body changes
+     * (description re-render or reader-content render): a translation of the
+     * PREVIOUS body is stale, the toggle-back snapshot is invalid, and every
+     * in-flight offer evaluation is overtaken by the generation bump. The
+     * banner is hidden - the following evaluation decides its next state.
+     */
+    private void clearTranslationDisplay() {
+        mTranslationOfferGeneration++;
+        mTranslationOfferSource = null;
+        mTranslationOfferTarget = null;
+        mTranslatedBody = null;
+        mTranslationTarget = null;
+        mOriginalBody = null;
+        if (mShowingTranslated != null) {
+            mShowingTranslated.onNext(Boolean.FALSE);
+        }
+        hideTranslateBanner();
+    }
+
+    /**
+     * One offer evaluation, produced on the executor thread by
+     * {@link #evaluateTranslationOffer(String, String)} and consumed on the
+     * main thread by {@link #applyTranslationOffer(TranslationOffer, int,
+     * String)}.
+     */
+    private static class TranslationOffer {
+        final String detectedLanguage;
+        final String targetLanguage;
+        final ArticleTranslation cachedTranslation;
+        final boolean cachedForTarget;
+
+        TranslationOffer(String detectedLanguage, String targetLanguage,
+                         ArticleTranslation cachedTranslation,
+                         boolean cachedForTarget) {
+            this.detectedLanguage = detectedLanguage;
+            this.targetLanguage = targetLanguage;
+            this.cachedTranslation = cachedTranslation;
+            this.cachedForTarget = cachedForTarget;
+        }
     }
 
     /**
@@ -828,12 +1499,31 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
         mToggleFavoriteMenuItem = null;
         mDownloadVideoMenuItem = null;
         mReadFullArticleMenuItem = null;
+        mTranslateArticleCmd = null;
+        mParagraphExtractor = null;
+        mLanguageDetector = null;
+        mTranslationEngine = null;
+        mNavExtDialogConfig = null;
+        mTranslateMenuItem = null;
+        mShowingTranslated = null;
         mPageView = null;
         // reader-mode page state never outlives the page
         mReaderMode = false;
         mFetchInFlight = false;
         mBackgroundRefreshInFlight = false;
         mRenderedArticleContent = null;
+        // translation page state (issue #72 stage C) never outlives the page:
+        // the in-flight command is app-scoped and keeps caching its result
+        // into the article_translation table (harmless by design), only the
+        // page-side display state dies here
+        mTranslationOfferSource = null;
+        mTranslationOfferTarget = null;
+        mTranslatedBody = null;
+        mTranslationTarget = null;
+        mOriginalBody = null;
+        mTranslationInFlight = false;
+        mTranslationOfferGeneration = 0;
+        mTranslationProgressArgs = null;
         // protects against a late navigateToNeighbor callback after this page was
         // already replaced by another detail page instance
         mNeighborNavigationInProgress = false;
@@ -944,6 +1634,12 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
             // the mRxDisposer subscription in createView() re-applies the new
             // typography when this page is shown again on pop
             mNavigator.push(Routes.SETTINGS_PAGE);
+        } else if (id == R.id.menu_translate) {
+            // on-device translation (issue #72): the same state machine as the
+            // banner - a pending offer runs the consent-then-translate flow, a
+            // shown translation toggles back to the original, a restored
+            // original toggles to the translation
+            onTranslateBannerClicked();
         }
         return false;
     }
@@ -957,6 +1653,8 @@ public class RssItemDetailPage extends StatefulView<Activity> implements Require
                 R.drawable.ic_star_filled_white : R.drawable.ic_star_outline_white);
         mReadFullArticleMenuItem = menu.findItem(R.id.menu_read_full_article);
         updateReadArticleMenuItem();
+        mTranslateMenuItem = menu.findItem(R.id.menu_translate);
+        updateTranslateMenuItem();
     }
 
     @Override

@@ -1,0 +1,3 @@
+# Keep patches, scripts and the JNI bridge byte-stable (git apply / bash are
+# whitespace-sensitive); no CRLF normalization inside this module.
+* -text

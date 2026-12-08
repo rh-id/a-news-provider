@@ -15,6 +15,7 @@ import m.co.rh.id.a_news_provider.app.provider.command.RssQueryCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.SearchRssItemsCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.SyncChannelCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.SyncRssCmd;
+import m.co.rh.id.a_news_provider.app.provider.command.TranslateArticleCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.UpdateRssItemIsFavoriteCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.UpdateRssItemIsReadCmd;
 import m.co.rh.id.aprovider.Provider;
@@ -42,5 +43,6 @@ public class CommandProviderModule implements ProviderModule {
         providerRegistry.registerLazy(SearchRssItemsCmd.class, () -> new SearchRssItemsCmd(provider));
         providerRegistry.registerLazy(MarkItemsReadOnScrollCmd.class, () -> new MarkItemsReadOnScrollCmd(provider));
         providerRegistry.registerLazy(FetchArticleContentCmd.class, () -> new FetchArticleContentCmd(provider));
+        providerRegistry.registerLazy(TranslateArticleCmd.class, () -> new TranslateArticleCmd(provider));
     }
 }
