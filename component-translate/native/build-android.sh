@@ -21,7 +21,8 @@
 #
 # CI requirements: bash (Git Bash on Windows), JDK 17+ (for the Gradle build
 # that invokes this script), git, curl, unzip, and an Android SDK with
-# NDK 25.2.9519653 and CMake 3.22.1 (a CMake >= 3.22 on PATH also works).
+# NDK 25.2.9519653 and CMake 3.22.1 (a CMake >= 3.22 on PATH also works,
+# including CMake 4.x: CMAKE_POLICY_VERSION_MINIMUM=3.5 is passed below).
 #
 # Environment variables honored:
 #   ANDROID_HOME / ANDROID_SDK_ROOT  Android SDK location (checked in that
@@ -210,6 +211,9 @@ cp "$SCRIPT_DIR/jni/CMakeLists.txt" "$SCRIPT_DIR/jni/bergamot_jni.cpp" "$CHECKOU
 
 # ---------------------------------------------------------------- build ------
 configure_flags=(
+    # CMake >= 4 removed support for cmake_minimum_required < 3.5 (vendored Eigen,
+    # sentencepiece); older CMake just records this as an unused cache variable.
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     -DCMAKE_MAKE_PROGRAM="$NINJA_BIN"
     -DCMAKE_BUILD_TYPE=Release
     -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake"
