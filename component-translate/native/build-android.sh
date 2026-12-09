@@ -193,6 +193,8 @@ if [ ! -f "$MARKER" ]; then
             0003*) apply_patch "$patch" "$CHECKOUT/3rd_party/marian-dev/src/3rd_party/intgemm" ;;
             0004*) apply_patch "$patch" "$CHECKOUT/3rd_party/ssplit-cpp" ;;
             0005*) apply_patch "$patch" "$CHECKOUT/3rd_party/marian-dev/src/3rd_party/intgemm" ;;
+            0006*) apply_patch "$patch" "$CHECKOUT/3rd_party/marian-dev/src/3rd_party/sentencepiece" ;;
+            0007*) apply_patch "$patch" "$CHECKOUT/3rd_party/marian-dev" ;;
             *) echo "!! unknown patch: $patch" >&2; exit 1 ;;
         esac
     done

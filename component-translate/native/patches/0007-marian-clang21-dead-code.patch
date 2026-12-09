@@ -1,0 +1,33 @@
+diff --git a/src/data/factored_vocab.cpp b/src/data/factored_vocab.cpp
+index f742f27..df661a7 100755
+--- a/src/data/factored_vocab.cpp
++++ b/src/data/factored_vocab.cpp
+@@ -130,7 +130,7 @@ namespace marian {
+     // @TODO: add checks for empty factor groups until it stops crashing (training already works; decoder still crashes)
+ 
+     io::InputFileStream in(modelPath);
+-    for (WordIndex v = 0; io::getline(in, line); v++) {
++    while (io::getline(in, line)) {
+       utils::splitAny(line, tokBuf, " \t");
+       factorMapTokenized.push_back(tokBuf);
+     }
+diff --git a/src/data/shortlist.cpp b/src/data/shortlist.cpp
+index 4ab750f..273350a 100644
+--- a/src/data/shortlist.cpp
++++ b/src/data/shortlist.cpp
+@@ -31,7 +31,6 @@ void LexicalShortlistGenerator::load(const std::string& fname) {
+ }
+ 
+ void LexicalShortlistGenerator::prune(float threshold /* = 0.f*/) {
+-  size_t i = 0;
+   for(auto& probs : data_) {
+     std::vector<std::pair<float, WordIndex>> sorter;
+     for(auto& it : probs)
+@@ -48,7 +47,6 @@ void LexicalShortlistGenerator::prune(float threshold /* = 0.f*/) {
+         break;
+     }
+ 
+-    ++i;
+   }
+ }
+ 
