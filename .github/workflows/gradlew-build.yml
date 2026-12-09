@@ -23,3 +23,5 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Build with Gradle
         run: ./gradlew build
+        env:
+          BUILD_JOBS: 4

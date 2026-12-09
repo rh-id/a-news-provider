@@ -210,6 +210,10 @@ mkdir -p "$CHECKOUT/jni-smoke"
 cp "$SCRIPT_DIR/jni/CMakeLists.txt" "$SCRIPT_DIR/jni/bergamot_jni.cpp" "$CHECKOUT/jni-smoke/"
 
 # ---------------------------------------------------------------- build ------
+# Export (not just -D): nested cmake invocations (ssplit-cpp builds pcre2 via
+# ExternalProject_Add) don't inherit cache args but do inherit the environment.
+# CMake >= 4.0 reads this env var; older CMake ignores unknown env vars.
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
 configure_flags=(
     # CMake >= 4 removed support for cmake_minimum_required < 3.5 (vendored Eigen,
     # sentencepiece); older CMake just records this as an unused cache variable.

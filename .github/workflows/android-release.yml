@@ -26,6 +26,7 @@ jobs:
           KEY_PASSWORD: ${{secrets.KEY_PASSWORD}}
           KEY_STORE_PASSWORD: ${{secrets.KEY_STORE_PASSWORD}}
           SIGNING_KEY: ${{secrets.SIGNING_KEY}}
+          BUILD_JOBS: 4
       - name: Create Github Release
         uses: softprops/action-gh-release@v1
         with:
