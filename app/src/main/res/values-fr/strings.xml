@@ -19,6 +19,10 @@
     <string name="pause">Suspendre</string>
     <string name="unpause">Reprendre</string>
     <string name="paused">Suspendu</string>
+    <string name="notify_off">Notifications désactivées</string>
+    <string name="notify_on">Notifications activées</string>
+    <string name="accessibility_notify_off">Désactiver les notifications pour ce flux</string>
+    <string name="accessibility_notify_on">Activer les notifications pour ce flux</string>
     <string name="name_is_required">Le nom est requis</string>
     <string name="invalid_name">Nom invalide</string>
     <string name="record_not_found">Enregistrement introuvable</string>
@@ -246,6 +250,10 @@
     <string name="video_playback_failed">Échec de la lecture vidéo</string>
     <string name="sync_on_app_open">Synchroniser à l\'ouverture de l\'application</string>
     <string name="sync_on_app_open_description">Récupérer automatiquement les flux à l\'ouverture de l\'application, au maximum toutes les 15 minutes</string>
+    <string name="title_quiet_hours">Heures silencieuses</string>
+    <string name="menu_subtitle_quiet_hours">Notifications mises en sourdine pendant les heures silencieuses - elles sont toujours publiées, mais sans son ni vibration</string>
+    <string name="quiet_hours_start">Début</string>
+    <string name="quiet_hours_end">Fin</string>
     <string name="feed_health">Santé des flux</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Erreur</string>

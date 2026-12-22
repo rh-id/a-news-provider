@@ -19,6 +19,10 @@
     <string name="pause">Pausar</string>
     <string name="unpause">Cuntinuar</string>
     <string name="paused">In pausa</string>
+    <string name="notify_off">Communicaziuns deactivadas</string>
+    <string name="notify_on">Communicaziuns activadas</string>
+    <string name="accessibility_notify_off">Deactivar las communicaziuns per quest feed</string>
+    <string name="accessibility_notify_on">Activar las communicaziuns per quest feed</string>
     <string name="name_is_required">Il num è necessari</string>
     <string name="invalid_name">Num nunvalid</string>
     <string name="record_not_found">Endataziun betg chattada</string>
@@ -240,6 +244,10 @@
     <string name="video_playback_failed">Betg reussì da reproducir il video</string>
     <string name="sync_on_app_open">Sincronisar cun avrir l\'app</string>
     <string name="sync_on_app_open_description">Chargiar ils feeds automaticamain cun avrir l\'app, al max mintga 15 minutos</string>
+    <string name="title_quiet_hours">Uras da pausa</string>
+    <string name="menu_subtitle_quiet_hours">Silenzar las communicaziuns durant las uras da pausa - las communicaziuns vegnan tuttina publitgadas, mo senza tun u vibrazziun</string>
+    <string name="quiet_hours_start">Cumenzament</string>
+    <string name="quiet_hours_end">Fin</string>
     <string name="feed_health">Stadi dal feed</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Errur</string>

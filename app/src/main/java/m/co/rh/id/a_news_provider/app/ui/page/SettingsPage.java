@@ -30,6 +30,7 @@ import m.co.rh.id.a_news_provider.app.ui.component.settings.LogMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.MarkReadOnScrollMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.OneHandModeMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.OpenLinksInMenuSV;
+import m.co.rh.id.a_news_provider.app.ui.component.settings.QuietHoursMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.ReadingFontFamilyMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.ReadingFontSizeMenuSV;
 import m.co.rh.id.a_news_provider.app.ui.component.settings.ReadingJustificationMenuSV;
@@ -77,6 +78,11 @@ public class SettingsPage extends StatefulView<Activity> implements RssSyncMenuS
         mStatefulViews.add(mRssSyncMenuSV);
         SyncOnOpenMenuSV syncOnOpenMenuSV = new SyncOnOpenMenuSV();
         mStatefulViews.add(syncOnOpenMenuSV);
+        // quiet hours belongs to the sync/notification block right after the
+        // two sync entries (issue #52): it decides how the sync notifications
+        // are delivered, not when the content refreshes
+        QuietHoursMenuSV quietHoursMenuSV = new QuietHoursMenuSV();
+        mStatefulViews.add(quietHoursMenuSV);
         AutoMarkReadMenuSV autoMarkReadMenuSV = new AutoMarkReadMenuSV();
         mStatefulViews.add(autoMarkReadMenuSV);
         KeepReadItemsMenuSV keepReadItemsMenuSV = new KeepReadItemsMenuSV();

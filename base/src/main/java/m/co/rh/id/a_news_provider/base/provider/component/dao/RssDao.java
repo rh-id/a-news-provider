@@ -1023,6 +1023,18 @@ public abstract class RssDao {
     public abstract void updateRssChannelIsPaused(long channelId, boolean isPaused);
 
     /**
+     * Updates the sync-notification opt-out of the given channel (issue #52).
+     * A notify-disabled channel still syncs and keeps its history fresh, only
+     * the notification pass (RssSyncNotificationWorker) skips it.
+     * This method must be called on a background thread.
+     *
+     * @param channelId     the channel id to update
+     * @param notifyEnabled the notify state to set
+     */
+    @Query("UPDATE rss_channel SET notify_enabled = :notifyEnabled WHERE id = :channelId")
+    public abstract void updateRssChannelNotifyEnabled(long channelId, boolean notifyEnabled);
+
+    /**
      * Stamps the time of the last actual fetch attempt for the given channel
      * (issue #50 sync-health tracking). Called by the sync worker right before
      * the network request. Deliberately NOT called when a due sync is SKIPPED

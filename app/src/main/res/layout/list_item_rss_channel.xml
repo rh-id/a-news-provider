@@ -86,8 +86,21 @@
         android:text="@string/menu_mark_all_read"
         android:textSize="11sp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/button_pause"
+        app:layout_constraintEnd_toStartOf="@id/button_toggle_notify"
         app:layout_constraintStart_toStartOf="@id/input_text_name"
+        app:layout_constraintTop_toBottomOf="@id/button_rename" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/button_toggle_notify"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:layout_marginLeft="10dp"
+        android:text="@string/notify_off"
+        android:textSize="11sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/button_pause"
+        app:layout_constraintStart_toEndOf="@id/button_mark_all_read"
         app:layout_constraintTop_toBottomOf="@id/button_rename" />
 
     <com.google.android.material.button.MaterialButton
@@ -100,7 +113,7 @@
         android:textSize="11sp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/button_mark_all_read"
+        app:layout_constraintStart_toEndOf="@id/button_toggle_notify"
         app:layout_constraintTop_toBottomOf="@id/button_rename" />
 
     <com.google.android.material.button.MaterialButton

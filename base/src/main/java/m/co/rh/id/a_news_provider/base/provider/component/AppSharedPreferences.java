@@ -49,6 +49,15 @@ public class AppSharedPreferences {
      */
     public static final int LIST_LAYOUT_CARD = 2;
 
+    /**
+     * Quiet hours window defaults (issue #52), minutes of day: the window
+     * starts at 22:00 ({@value #DEFAULT_QUIET_HOURS_START_MINUTES}) and ends
+     * at 07:00 ({@value #DEFAULT_QUIET_HOURS_END_MINUTES}), wrapping past
+     * midnight (see app/util/QuietHoursPolicy for the window semantics).
+     */
+    public static final int DEFAULT_QUIET_HOURS_START_MINUTES = 22 * 60;
+    public static final int DEFAULT_QUIET_HOURS_END_MINUTES = 7 * 60;
+
     private ExecutorService mExecutorService;
     private SharedPreferences mSharedPreferences;
 
@@ -121,6 +130,15 @@ public class AppSharedPreferences {
     private SerialBehaviorSubject<Boolean> mTranslateArticlesEnabled;
     private String mTranslateArticlesEnabledKey;
 
+    private SerialBehaviorSubject<Boolean> mEnableQuietHours;
+    private String mEnableQuietHoursKey;
+
+    private SerialBehaviorSubject<Integer> mQuietHoursStartMinutes;
+    private String mQuietHoursStartMinutesKey;
+
+    private SerialBehaviorSubject<Integer> mQuietHoursEndMinutes;
+    private String mQuietHoursEndMinutesKey;
+
     // deliberately a plain pref (no SerialBehaviorSubject): nothing observes it
     // reactively, it is only polled by the sync-on-open debounce gate, so a
     // subject would just add a pointless emission on every sync request
@@ -176,6 +194,9 @@ public class AppSharedPreferences {
         mFetchFullTextAutomatically = new SerialBehaviorSubject<>();
         mSyncOnAppOpen = new SerialBehaviorSubject<>();
         mTranslateArticlesEnabled = new SerialBehaviorSubject<>();
+        mEnableQuietHours = new SerialBehaviorSubject<>();
+        mQuietHoursStartMinutes = new SerialBehaviorSubject<>();
+        mQuietHoursEndMinutes = new SerialBehaviorSubject<>();
         initValue();
     }
 
@@ -226,6 +247,12 @@ public class AppSharedPreferences {
                 + ".syncOnAppOpen";
         mTranslateArticlesEnabledKey = SHARED_PREFERENCES_NAME
                 + ".translateArticlesEnabled";
+        mEnableQuietHoursKey = SHARED_PREFERENCES_NAME
+                + ".enableQuietHours";
+        mQuietHoursStartMinutesKey = SHARED_PREFERENCES_NAME
+                + ".quietHoursStartMinutes";
+        mQuietHoursEndMinutesKey = SHARED_PREFERENCES_NAME
+                + ".quietHoursEndMinutes";
         mTranslateConsentConfirmedKey = SHARED_PREFERENCES_NAME
                 + ".translateConsentConfirmed";
         mLastSyncRequestMillisKey = SHARED_PREFERENCES_NAME
@@ -340,6 +367,20 @@ public class AppSharedPreferences {
         boolean translateArticlesEnabled = mSharedPreferences.getBoolean(
                 mTranslateArticlesEnabledKey, true);
         translateArticlesEnabled(translateArticlesEnabled);
+        // quiet hours defaults to OFF (issue #52): silencing alerts changes
+        // user-visible notification behavior, so it must be opted into; the
+        // window defaults to 22:00 - 07:00 (wrapping past midnight), the
+        // conventional overnight span, evaluated at post time against the
+        // device default timezone by app/util/QuietHoursPolicy
+        boolean enableQuietHours = mSharedPreferences.getBoolean(
+                mEnableQuietHoursKey, false);
+        enableQuietHours(enableQuietHours);
+        int quietHoursStartMinutes = mSharedPreferences.getInt(
+                mQuietHoursStartMinutesKey, DEFAULT_QUIET_HOURS_START_MINUTES);
+        quietHoursStartMinutes(quietHoursStartMinutes);
+        int quietHoursEndMinutes = mSharedPreferences.getInt(
+                mQuietHoursEndMinutesKey, DEFAULT_QUIET_HOURS_END_MINUTES);
+        quietHoursEndMinutes(quietHoursEndMinutes);
         // plain pref, read straight into the field (see the field javadoc for why
         // there is no subject): 0 means "never requested" and always lets the
         // first app-open sync through the debounce gate
@@ -957,6 +998,87 @@ public class AppSharedPreferences {
 
     public Flowable<Boolean> getIsTranslateArticlesEnabledFlow() {
         return Flowable.fromObservable(mTranslateArticlesEnabled.getSubject(), BackpressureStrategy.BUFFER);
+    }
+
+    /**
+     * Notification quiet hours (issue #52), default OFF: when enabled,
+     * notifications posted while "now" is inside the start/end window are
+     * delivered silently (no sound or vibration) - they are still posted and
+     * visible, never delayed or dropped. The decision is made at post time by
+     * AppNotificationHandler via app/util/QuietHoursPolicy; default OFF
+     * because silencing alerts changes user-visible behavior users must opt
+     * into.
+     */
+    private void enableQuietHours(boolean enabled) {
+        mEnableQuietHours.onNext(enabled);
+        mExecutorService.execute(() ->
+                mSharedPreferences.edit().putBoolean(mEnableQuietHoursKey, enabled)
+                        .commit());
+    }
+
+    public boolean isEnableQuietHours() {
+        Boolean value = mEnableQuietHours.getValue();
+        return value != null && value;
+    }
+
+    public void setEnableQuietHours(boolean enabled) {
+        enableQuietHours(enabled);
+    }
+
+    public Flowable<Boolean> getIsEnableQuietHoursFlow() {
+        return Flowable.fromObservable(mEnableQuietHours.getSubject(), BackpressureStrategy.BUFFER);
+    }
+
+    /**
+     * Quiet hours window start in minutes of day (0..1439, issue #52),
+     * default {@link #DEFAULT_QUIET_HOURS_START_MINUTES} (22:00). Stored as a
+     * raw minutes-of-day int; hour/minute conversion happens at the UI
+     * boundary (QuietHoursMenuSV).
+     */
+    private void quietHoursStartMinutes(int minutes) {
+        mQuietHoursStartMinutes.onNext(minutes);
+        mExecutorService.execute(() ->
+                mSharedPreferences.edit().putInt(mQuietHoursStartMinutesKey, minutes)
+                        .commit());
+    }
+
+    public int getQuietHoursStartMinutes() {
+        Integer value = mQuietHoursStartMinutes.getValue();
+        return value == null ? DEFAULT_QUIET_HOURS_START_MINUTES : value;
+    }
+
+    public void setQuietHoursStartMinutes(int minutes) {
+        quietHoursStartMinutes(minutes);
+    }
+
+    public Flowable<Integer> getQuietHoursStartMinutesFlow() {
+        return Flowable.fromObservable(mQuietHoursStartMinutes.getSubject(), BackpressureStrategy.BUFFER);
+    }
+
+    /**
+     * Quiet hours window end in minutes of day (0..1439, issue #52), default
+     * {@link #DEFAULT_QUIET_HOURS_END_MINUTES} (07:00). Exclusive end (see
+     * app/util/QuietHoursPolicy); stored as a raw minutes-of-day int,
+     * hour/minute conversion happens at the UI boundary (QuietHoursMenuSV).
+     */
+    private void quietHoursEndMinutes(int minutes) {
+        mQuietHoursEndMinutes.onNext(minutes);
+        mExecutorService.execute(() ->
+                mSharedPreferences.edit().putInt(mQuietHoursEndMinutesKey, minutes)
+                        .commit());
+    }
+
+    public int getQuietHoursEndMinutes() {
+        Integer value = mQuietHoursEndMinutes.getValue();
+        return value == null ? DEFAULT_QUIET_HOURS_END_MINUTES : value;
+    }
+
+    public void setQuietHoursEndMinutes(int minutes) {
+        quietHoursEndMinutes(minutes);
+    }
+
+    public Flowable<Integer> getQuietHoursEndMinutesFlow() {
+        return Flowable.fromObservable(mQuietHoursEndMinutes.getSubject(), BackpressureStrategy.BUFFER);
     }
 
     /**

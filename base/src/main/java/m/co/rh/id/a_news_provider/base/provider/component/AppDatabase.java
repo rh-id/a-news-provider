@@ -15,7 +15,7 @@ import m.co.rh.id.a_news_provider.base.entity.RssItem;
 
 @Database(entities = {RssChannel.class, RssItem.class,
         AndroidNotification.class, ArticleContent.class, ArticleTranslation.class},
-        version = 17)
+        version = 18)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract RssDao rssDao();
 

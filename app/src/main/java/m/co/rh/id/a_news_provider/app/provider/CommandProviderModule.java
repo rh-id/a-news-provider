@@ -15,6 +15,7 @@ import m.co.rh.id.a_news_provider.app.provider.command.RssQueryCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.SearchRssItemsCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.SyncChannelCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.SyncRssCmd;
+import m.co.rh.id.a_news_provider.app.provider.command.ToggleNotifyRssChannelCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.TranslateArticleCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.UpdateRssItemIsFavoriteCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.UpdateRssItemIsReadCmd;
@@ -28,6 +29,7 @@ public class CommandProviderModule implements ProviderModule {
     public void provides(ProviderRegistry providerRegistry, Provider provider) {
         providerRegistry.registerLazy(PagedRssItemsCmd.class, () -> new PagedRssItemsCmd(provider));
         providerRegistry.registerLazy(PauseRssChannelCmd.class, () -> new PauseRssChannelCmd(provider));
+        providerRegistry.registerLazy(ToggleNotifyRssChannelCmd.class, () -> new ToggleNotifyRssChannelCmd(provider));
         providerRegistry.registerLazy(NewRssChannelCmd.class, () -> new NewRssChannelCmd(provider));
         providerRegistry.registerLazy(RenameRssFeedCmd.class, () -> new RenameRssFeedCmd(provider));
         providerRegistry.registerLazy(SyncRssCmd.class, () -> new SyncRssCmd(provider));

@@ -19,6 +19,10 @@
     <string name="pause">Gera hlé</string>
     <string name="unpause">Halda áfram</string>
     <string name="paused">Í hlé</string>
+    <string name="notify_off">Tilkynningar óvirkar</string>
+    <string name="notify_on">Tilkynningar virkar</string>
+    <string name="accessibility_notify_off">Slökkva á tilkynningum fyrir þetta streymi</string>
+    <string name="accessibility_notify_on">Kveikja á tilkynningum fyrir þetta streymi</string>
     <string name="name_is_required">Nafn er nauðsynlegt</string>
     <string name="invalid_name">Ógilt nafn</string>
     <string name="record_not_found">Færsla fannst ekki</string>
@@ -240,6 +244,10 @@
     <string name="video_playback_failed">Tókst ekki að spila myndband</string>
     <string name="sync_on_app_open">Samstilla þegar forrit opnast</string>
     <string name="sync_on_app_open_description">Sækja strauma sjálfkrafa þegar forritið opnast, mest á 15 mínútna fresti</string>
+    <string name="title_quiet_hours">Hvíldartímar</string>
+    <string name="menu_subtitle_quiet_hours">Þagga tilkynningar á hvíldartímum - tilkynningar birtast samt, en án hljóðs eða titrings</string>
+    <string name="quiet_hours_start">Byrjun</string>
+    <string name="quiet_hours_end">Endir</string>
     <string name="feed_health">Ástand streymis</string>
     <string name="status_ok">Í lagi</string>
     <string name="status_error">Villa</string>

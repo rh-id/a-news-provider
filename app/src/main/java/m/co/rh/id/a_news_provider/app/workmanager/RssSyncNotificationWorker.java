@@ -53,6 +53,11 @@ public class RssSyncNotificationWorker extends Worker {
             if (rssChannel == null) {
                 continue;
             }
+            if (!rssChannel.notifyEnabled) {
+                // issue #52: per-feed notify opt-out — the feed still syncs, it just stops
+                // generating sync notifications (paused feeds never reach this worker).
+                continue;
+            }
             List<RssItem> rssItems =
                     rssDao.findUnreadRssItemsByChannelIdUpdatedSince(channelId, syncStartMillis);
             ArrayList<RssItem> rssItemArrayList = new ArrayList<>();

@@ -39,6 +39,7 @@ import m.co.rh.id.a_news_provider.app.provider.command.DeleteRssChannelCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.MarkAllReadCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.PauseRssChannelCmd;
 import m.co.rh.id.a_news_provider.app.provider.command.RenameRssFeedCmd;
+import m.co.rh.id.a_news_provider.app.provider.command.ToggleNotifyRssChannelCmd;
 import m.co.rh.id.a_news_provider.app.provider.component.LinkOpener;
 import m.co.rh.id.a_news_provider.app.provider.component.notifier.RssChannelStateNotifier;
 import m.co.rh.id.a_news_provider.app.provider.component.rx.RxDisposer;
@@ -61,8 +62,10 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
     private transient DeleteRssChannelCmd mDeleteRssChannelCmd;
     private transient MarkAllReadCmd mMarkAllReadCmd;
     private transient PauseRssChannelCmd mPauseRssChannelCmd;
+    private transient ToggleNotifyRssChannelCmd mToggleNotifyRssChannelCmd;
     private transient LinkOpener mLinkOpener;
     private transient int mPauseUnpauseAccessibilityActionId;
+    private transient int mToggleNotifyAccessibilityActionId;
 
     private transient TextWatcher mNameTextWatcher;
 
@@ -81,6 +84,7 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
         mDeleteRssChannelCmd = mSvProvider.get(DeleteRssChannelCmd.class);
         mMarkAllReadCmd = mSvProvider.get(MarkAllReadCmd.class);
         mPauseRssChannelCmd = mSvProvider.get(PauseRssChannelCmd.class);
+        mToggleNotifyRssChannelCmd = mSvProvider.get(ToggleNotifyRssChannelCmd.class);
         mLinkOpener = mSvProvider.get(LinkOpener.class);
         if (mRssChannelCountSubject == null) {
             mRssChannelCountSubject = BehaviorSubject.create();
@@ -120,6 +124,7 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
         Button buttonLink = view.findViewById(R.id.button_link);
         Button buttonMarkAllRead = view.findViewById(R.id.button_mark_all_read);
         Button buttonPause = view.findViewById(R.id.button_pause);
+        Button buttonToggleNotify = view.findViewById(R.id.button_toggle_notify);
         TextView textPaused = view.findViewById(R.id.text_paused);
 
         view.setOnClickListener(this);
@@ -133,6 +138,7 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
         buttonLink.setOnClickListener(this);
         buttonMarkAllRead.setOnClickListener(this);
         buttonPause.setOnClickListener(this);
+        buttonToggleNotify.setOnClickListener(this);
         mRxDisposer.add("mRenameRssFeedCmd.getNameValidation",
                 mRenameRssFeedCmd.liveNameValidation()
                         .observeOn(AndroidSchedulers.mainThread())
@@ -176,6 +182,7 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
                                 buttonLink.setVisibility(View.VISIBLE);
                                 buttonMarkAllRead.setVisibility(View.VISIBLE);
                                 buttonPause.setVisibility(View.VISIBLE);
+                                buttonToggleNotify.setVisibility(View.VISIBLE);
                                 // post the request, editName is only made visible in this frame,
                                 // an immediate accessibility focus request would be dropped
                                 view.post(() -> {
@@ -193,6 +200,7 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
                                 buttonLink.setVisibility(View.GONE);
                                 buttonMarkAllRead.setVisibility(View.GONE);
                                 buttonPause.setVisibility(View.GONE);
+                                buttonToggleNotify.setVisibility(View.GONE);
                             }
                             // the paused badge and the row grey-out only apply outside edit mode
                             textPaused.setVisibility(!editMode && isPaused
@@ -227,12 +235,16 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
                             boolean editMode = editModeValue != null && editModeValue;
                             buttonPause.setText(isPaused ?
                                     R.string.unpause : R.string.pause);
+                            buttonToggleNotify.setText(rssChannel.notifyEnabled ?
+                                    R.string.notify_off : R.string.notify_on);
                             // the paused badge and the row grey-out only apply outside edit mode
                             textPaused.setVisibility(!editMode && isPaused
                                     ? View.VISIBLE : View.GONE);
                             view.setAlpha(!editMode && isPaused ? 0.5f : 1f);
                             // re-register the state-correct pause/unpause accessibility action
                             addPauseAccessibilityAction(view);
+                            // re-register the state-correct notify on/off accessibility action
+                            addToggleNotifyAccessibilityAction(view);
 
                             int selectedColor = UiUtils.getColorFromAttribute(activity, R.attr.colorOnPrimary);
                             if (rssChannelOptional.isPresent()) {
@@ -288,6 +300,7 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
                     return true;
                 });
         addPauseAccessibilityAction(rowView);
+        addToggleNotifyAccessibilityAction(rowView);
     }
 
     /**
@@ -306,6 +319,26 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
                         R.string.unpause : R.string.pause),
                 (view, arguments) -> {
                     togglePause();
+                    return true;
+                });
+    }
+
+    /**
+     * Registers the row's notify on/off accessibility action with the
+     * state-correct label (the channel state at invocation time decides the
+     * label), replacing any previously registered notify action.
+     */
+    private void addToggleNotifyAccessibilityAction(View rowView) {
+        Map.Entry<RssChannel, Integer> rssChannelCount = mRssChannelCountSubject.getValue();
+        boolean notifyEnabled = rssChannelCount != null && rssChannelCount.getKey().notifyEnabled;
+        if (mToggleNotifyAccessibilityActionId != 0) {
+            ViewCompat.removeAccessibilityAction(rowView, mToggleNotifyAccessibilityActionId);
+        }
+        mToggleNotifyAccessibilityActionId = ViewCompat.addAccessibilityAction(rowView,
+                rowView.getContext().getString(notifyEnabled ?
+                        R.string.accessibility_notify_off : R.string.accessibility_notify_on),
+                (view, arguments) -> {
+                    toggleNotify();
                     return true;
                 });
     }
@@ -336,6 +369,8 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
             markAllRead();
         } else if (viewId == R.id.button_pause) {
             togglePause();
+        } else if (viewId == R.id.button_toggle_notify) {
+            toggleNotify();
         } else if (viewId == R.id.button_cancel) {
             mEditModeSubject.onNext(!mEditModeSubject.getValue());
         } else if (viewId == R.id.button_link) {
@@ -381,6 +416,21 @@ public class RssChannelItemSV extends StatefulView<Activity> implements RequireC
         if (rssChannelCount != null) {
             RssChannel rssChannel = rssChannelCount.getKey();
             mPauseRssChannelCmd.execute(rssChannel.id, !rssChannel.isPaused);
+        }
+    }
+
+    /**
+     * Toggles the sync-notification opt-out of the current channel (issue #52).
+     * When the write lands the RssChangeNotifier event triggers an unread-count
+     * refresh and the adapter rebinds this row via setRssChannelCount, which
+     * re-labels the button and the row's accessibility action (same flow as
+     * the pause toggle).
+     */
+    private void toggleNotify() {
+        Map.Entry<RssChannel, Integer> rssChannelCount = mRssChannelCountSubject.getValue();
+        if (rssChannelCount != null) {
+            RssChannel rssChannel = rssChannelCount.getKey();
+            mToggleNotifyRssChannelCmd.execute(rssChannel.id, !rssChannel.notifyEnabled);
         }
     }
 

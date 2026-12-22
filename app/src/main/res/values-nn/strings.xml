@@ -19,6 +19,10 @@
     <string name="pause">Set på pause</string>
     <string name="unpause">Halda fram</string>
     <string name="paused">På pause</string>
+    <string name="notify_off">Varslar av</string>
+    <string name="notify_on">Varslar på</string>
+    <string name="accessibility_notify_off">Slå av varsel for denne straumen</string>
+    <string name="accessibility_notify_on">Slå på varsel for denne straumen</string>
     <string name="name_is_required">Namn er påkravd</string>
     <string name="invalid_name">Ugyldig namn</string>
     <string name="record_not_found">Oppføring ikkje funnen</string>
@@ -240,6 +244,10 @@
     <string name="video_playback_failed">Klarte ikkje å spela av video</string>
     <string name="sync_on_app_open">Synkroniser når appen blir opna</string>
     <string name="sync_on_app_open_description">Hentar straumar automatisk når appen blir opna, høgst kvart 15. minutt</string>
+    <string name="title_quiet_hours">Stilletid</string>
+    <string name="menu_subtitle_quiet_hours">Demp varsla i stilletida - varsla blir likevel posta, berre utan lyd eller vibrasjon</string>
+    <string name="quiet_hours_start">Start</string>
+    <string name="quiet_hours_end">Slutt</string>
     <string name="feed_health">Straumtilstand</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Feil</string>

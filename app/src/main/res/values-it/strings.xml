@@ -19,6 +19,10 @@
     <string name="pause">Pausa</string>
     <string name="unpause">Riprendi</string>
     <string name="paused">In pausa</string>
+    <string name="notify_off">Notifiche disattivate</string>
+    <string name="notify_on">Notifiche attivate</string>
+    <string name="accessibility_notify_off">Disattiva le notifiche per questo feed</string>
+    <string name="accessibility_notify_on">Attiva le notifiche per questo feed</string>
     <string name="name_is_required">Il nome è obbligatorio</string>
     <string name="invalid_name">Nome non valido</string>
     <string name="record_not_found">Record non trovato</string>
@@ -246,6 +250,10 @@
     <string name="video_playback_failed">Riproduzione video non riuscita</string>
     <string name="sync_on_app_open">Sincronizza all\'apertura dell\'app</string>
     <string name="sync_on_app_open_description">Recupera i feed automaticamente all\'apertura dell\'app, al massimo ogni 15 minuti</string>
+    <string name="title_quiet_hours">Orari di silenzio</string>
+    <string name="menu_subtitle_quiet_hours">Notifiche silenziate durante gli orari di silenzio - vengono comunque pubblicate, solo senza suono o vibrazione</string>
+    <string name="quiet_hours_start">Inizio</string>
+    <string name="quiet_hours_end">Fine</string>
     <string name="feed_health">Salute dei feed</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Errore</string>

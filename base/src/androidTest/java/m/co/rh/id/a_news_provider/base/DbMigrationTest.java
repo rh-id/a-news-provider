@@ -684,6 +684,49 @@ public class DbMigrationTest {
     }
 
     // ==================================================================================
+    // MIGRATION_17_18: rss_channel.notify_enabled column for the per-feed notify
+    // opt-out (issue #52)
+    // ==================================================================================
+
+    @Test
+    public void migrate17to18_addsNotifyEnabledDefaultingToOne() throws IOException {
+        // createDatabase builds the EXACT version-17 schema from the exported
+        // 17.json (no notify_enabled yet)
+        SupportSQLiteDatabase db = helper.createDatabase(TEST_DB, 17);
+        // seeded using the version-17 rss_channel columns; the post-15 columns
+        // (is_paused, consecutive_failures, ...) all carry defaults or are nullable
+        insertRssChannel(db, 1, "Quiet Feed", "https://q.com/feed");
+        db.close();
+
+        SupportSQLiteDatabase migrated = helper.runMigrationsAndValidate(TEST_DB, 18,
+                true, DbMigration.MIGRATION_17_18);
+
+        try {
+            // every migrated channel row defaults to notifications enabled
+            assertEquals(1, readLong(migrated,
+                    "SELECT COUNT(id) FROM rss_channel WHERE id = 1"));
+            assertEquals(1, readLong(migrated,
+                    "SELECT notify_enabled FROM rss_channel WHERE id = 1"));
+            // old data survived the migration untouched
+            assertEquals("Quiet Feed", readString(migrated,
+                    "SELECT feed_name FROM rss_channel WHERE id = 1"));
+            assertEquals("https://q.com/feed", readString(migrated,
+                    "SELECT url FROM rss_channel WHERE id = 1"));
+            assertEquals(0, readLong(migrated,
+                    "SELECT is_paused FROM rss_channel WHERE id = 1"));
+            // the new column is writable: opting out and back in round-trips
+            migrated.execSQL("UPDATE rss_channel SET notify_enabled = 0 WHERE id = 1");
+            assertEquals(0, readLong(migrated,
+                    "SELECT notify_enabled FROM rss_channel WHERE id = 1"));
+            migrated.execSQL("UPDATE rss_channel SET notify_enabled = 1 WHERE id = 1");
+            assertEquals(1, readLong(migrated,
+                    "SELECT notify_enabled FROM rss_channel WHERE id = 1"));
+        } finally {
+            migrated.close();
+        }
+    }
+
+    // ==================================================================================
     // helpers: seed rows using the exact version-8 schema, read values after migration
     // ==================================================================================
 

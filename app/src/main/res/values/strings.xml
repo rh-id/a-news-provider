@@ -21,6 +21,10 @@
     <string name="pause">Pause</string>
     <string name="unpause">Unpause</string>
     <string name="paused">Paused</string>
+    <string name="notify_off">Notify off</string>
+    <string name="notify_on">Notify on</string>
+    <string name="accessibility_notify_off">Turn off notifications for this feed</string>
+    <string name="accessibility_notify_on">Turn on notifications for this feed</string>
     <string name="name_is_required">Name is required</string>
     <string name="invalid_name">Invalid name</string>
     <string name="record_not_found">Record not found</string>
@@ -239,6 +243,10 @@
     <string name="video_playback_failed">Video playback failed</string>
     <string name="sync_on_app_open">Sync when app opens</string>
     <string name="sync_on_app_open_description">Fetch feeds automatically when the app opens, at most every 15 minutes</string>
+    <string name="title_quiet_hours">Quiet hours</string>
+    <string name="menu_subtitle_quiet_hours">Silence notifications during quiet hours - notifications are still posted, just without sound or vibration</string>
+    <string name="quiet_hours_start">Start</string>
+    <string name="quiet_hours_end">End</string>
     <string name="feed_health">Feed health</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Error</string>

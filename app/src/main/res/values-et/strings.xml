@@ -19,6 +19,10 @@
     <string name="pause">Peata</string>
     <string name="unpause">Jätka</string>
     <string name="paused">Peatatud</string>
+    <string name="notify_off">Teavitused väljas</string>
+    <string name="notify_on">Teavitused sisse</string>
+    <string name="accessibility_notify_off">Lülita selle voo teavitused välja</string>
+    <string name="accessibility_notify_on">Lülita selle voo teavitused sisse</string>
     <string name="name_is_required">Nimi on nõutud</string>
     <string name="invalid_name">Sobimatu nimi</string>
     <string name="record_not_found">Kirjet ei leitud</string>
@@ -240,6 +244,10 @@
     <string name="video_playback_failed">Video esitamine ebaõnnestus</string>
     <string name="sync_on_app_open">Sünkrooni rakenduse avamisel</string>
     <string name="sync_on_app_open_description">Vood laaditakse automaatselt rakenduse avamisel, mitte sagedamini kui iga 15 minuti järel</string>
+    <string name="title_quiet_hours">Vaiketunnid</string>
+    <string name="menu_subtitle_quiet_hours">Vaiketundide ajal teavitused vaigistatakse - teavitused postitatakse siiski, lihtsalt ilma helita ja vibratsioonita</string>
+    <string name="quiet_hours_start">Algus</string>
+    <string name="quiet_hours_end">Lõpp</string>
     <string name="feed_health">Voo seisund</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Viga</string>

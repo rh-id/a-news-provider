@@ -17,7 +17,8 @@ public class DbMigration {
         return new Migration[]{MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
                 MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9,
                 MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
-                MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17};
+                MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
+                MIGRATION_17_18};
     }
 
     public static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -257,6 +258,21 @@ public class DbMigration {
         @Override
         public void migrate(SupportSQLiteDatabase database) {
             database.execSQL("CREATE TABLE IF NOT EXISTS `article_translation` (`link` TEXT NOT NULL, `target_language` TEXT NOT NULL, `translated_text` TEXT NOT NULL, `created_at` INTEGER NOT NULL, PRIMARY KEY(`link`))");
+        }
+    };
+
+    /**
+     * Adds the notify_enabled column to rss_channel (issue #52 per-feed notify
+     * opt-out). A notify-disabled channel still syncs and keeps its history,
+     * only the notification pass (RssSyncNotificationWorker) skips it - unlike
+     * a paused channel which is skipped by RssSyncWorker entirely. All existing
+     * channels default to notifications enabled (same shape as
+     * MIGRATION_9_10's is_paused).
+     */
+    public static final Migration MIGRATION_17_18 = new Migration(17, 18) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `rss_channel` ADD COLUMN `notify_enabled` INTEGER NOT NULL DEFAULT 1");
         }
     };
 

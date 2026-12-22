@@ -28,6 +28,8 @@ A simple and easy to use RSS aggregator that deliver news to your smartphone.
   <li>Opt-in "mark as read on scroll" setting: items scrolled past in the list are marked as read automatically (off by default)</li>
   <li>Opt-in duplicate story collapse in the all-feeds list: the same story syndicated by several feeds (same link <strong>or similar title</strong>) appears once with an "×N" badge that expands to the other feeds' names and dates</li>
   <li>Per-channel grouped sync notifications with unread counts (requires the Notifications permission on Android 13+)</li>
+  <li>Per-feed notification toggle: mute notifications for individual feeds from the feed row edit actions (feeds still sync; unread counts still update)</li>
+  <li>Quiet hours: a Settings toggle with configurable start/end times — notifications posted during the window are delivered silently (no sound or vibration)</li>
   <li>Rename, pause (mute), or delete feeds — paused feeds keep their history but stop syncing and notifying (their unread counts may still decrease via the optional auto mark-read setting, and read items may be pruned via the optional keep-read-items setting)</li>
   <li>Support editing feed item link</li>
   <li>Copy feed item links and channel links to clipboard</li>

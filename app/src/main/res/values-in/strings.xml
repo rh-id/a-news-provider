@@ -19,6 +19,10 @@
     <string name="pause">Jeda</string>
     <string name="unpause">Lanjutkan</string>
     <string name="paused">Dijeda</string>
+    <string name="notify_off">Notifikasi nonaktif</string>
+    <string name="notify_on">Notifikasi aktif</string>
+    <string name="accessibility_notify_off">Matikan notifikasi untuk feed ini</string>
+    <string name="accessibility_notify_on">Nyalakan notifikasi untuk feed ini</string>
     <string name="name_is_required">Nama dibutuhkan</string>
     <string name="invalid_name">Nama tidak valid</string>
     <string name="record_not_found">Data tidak ditemukan</string>
@@ -234,6 +238,10 @@
     <string name="video_playback_failed">Pemutaran video gagal</string>
     <string name="sync_on_app_open">Sinkron saat aplikasi dibuka</string>
     <string name="sync_on_app_open_description">Ambil feed secara otomatis saat aplikasi dibuka, paling sering setiap 15 menit</string>
+    <string name="title_quiet_hours">Jam tenang</string>
+    <string name="menu_subtitle_quiet_hours">Notifikasi dibisukan selama jam tenang - notifikasi tetap diposting, hanya tanpa suara atau getaran</string>
+    <string name="quiet_hours_start">Mulai</string>
+    <string name="quiet_hours_end">Akhir</string>
     <string name="feed_health">Kesehatan feed</string>
     <string name="status_ok">OK</string>
     <string name="status_error">Eror</string>

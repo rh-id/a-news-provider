@@ -66,6 +66,15 @@ public class RssChannel implements Serializable {
     public boolean isPaused;
 
     /**
+     * True when this feed generates sync notifications (issue #52). Unlike a
+     * paused feed it still syncs and keeps its history fresh - only the
+     * notification pass is skipped (RssSyncNotificationWorker). Defaults to
+     * true so newly added/imported feeds notify until opted out.
+     */
+    @ColumnInfo(name = "notify_enabled", defaultValue = "1")
+    public boolean notifyEnabled = true;
+
+    /**
      * Number of consecutive sync failures of this channel, reset to 0 on every
      * successful sync. Drives the sync backoff skip window (issue #50): the
      * more a feed fails in a row, the longer its next sync is deferred.
@@ -111,6 +120,7 @@ public class RssChannel implements Serializable {
                 ", createdDateTime=" + createdDateTime +
                 ", updatedDateTime=" + updatedDateTime +
                 ", isPaused=" + isPaused +
+                ", notifyEnabled=" + notifyEnabled +
                 ", consecutiveFailures=" + consecutiveFailures +
                 ", lastHttpStatus=" + lastHttpStatus +
                 ", lastSyncAttemptDateTime=" + lastSyncAttemptDateTime +

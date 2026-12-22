@@ -125,9 +125,16 @@ public class RssRepository {
 
     /**
      * Copies preserved fields from existing DB channel to parsed channel.
-     * Preserves: id, feedName, createdDateTime, updatedDateTime, and the
-     * per-feed sync-health fields consecutiveFailures, lastHttpStatus,
-     * lastSyncAttemptDateTime, lastError (issue #50). The sync-health fields
+     * Preserves: id, feedName, the per-feed notify opt-out notifyEnabled
+     * (issue #52), createdDateTime, updatedDateTime, and the per-feed
+     * sync-health fields consecutiveFailures, lastHttpStatus,
+     * lastSyncAttemptDateTime, lastError (issue #50). notifyEnabled is part
+     * of the preserved set because the parsed response channel only carries
+     * the entity's Java field initializer (true) - without the copy a sync
+     * would silently re-enable notifications for a feed the user muted. A
+     * muted feed still syncs, unlike a paused one, which never reaches this
+     * write path - that is why isPaused needs no preservation here. The
+     * sync-health fields
      * are part of the preserved set because the parsed response channel never
      * carries meaningful values for them - the parser knows nothing about sync
      * health - so a full-row upsert of the parsed channel would overwrite the
@@ -144,6 +151,7 @@ public class RssRepository {
     private void copyPreservedFields(RssChannel fromDb, RssChannel toUpdate) {
         toUpdate.id = fromDb.id;
         toUpdate.feedName = fromDb.feedName;
+        toUpdate.notifyEnabled = fromDb.notifyEnabled;
         toUpdate.createdDateTime = fromDb.createdDateTime;
         toUpdate.updatedDateTime = fromDb.updatedDateTime;
         toUpdate.consecutiveFailures = fromDb.consecutiveFailures;
