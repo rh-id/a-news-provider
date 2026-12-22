@@ -1,0 +1,9 @@
+Release 2.7.0+82
+
+Features:
+* Per-feed notification toggle: mute individual feeds — they keep syncing but stop notifying
+* Quiet hours: notifications arriving during the quiet window are delivered silently, without sound or vibration; set start and end times in Settings
+* New OpenCode Go gift donation option on the Donations page
+
+Fixes:
+* Fixed a stale donation link

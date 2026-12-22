@@ -1,0 +1,9 @@
+Utgivelse 2.7.0+82
+
+Funksjoner:
+* Varsler per feed: demp enkeltfeeds – de synkroniseres fortsatt, men varsler ikke lenger
+* Stilletider: varsler som kommer i stillevinduet leveres i stillhet, uten lyd eller vibrasjon; sett start- og sluttid i Innstillinger
+* Nytt alternativ for OpenCode Go-gaver på donasjonssiden
+
+Feilrettinger:
+* Rettet en utdatert donasjonslenke

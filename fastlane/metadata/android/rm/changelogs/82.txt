@@ -1,0 +1,9 @@
+Ediziun 2.7.0+82
+
+Funcziuns:
+* Cumutader da communicaziuns per singuls feeds: ilentar feeds singuls – els vegnan anc sincronisads, ma na notificheschan betg pli
+* Uras da pausa: communicaziuns che arrivan durant il temp ilent vegnan surdadas senza tun e senza vibraziun; las uras d'entschatta e da fin sa laschan fixar en Parameters
+* Nova opziun da donaziun a moda regal OpenCode Go sin la pagina da donaziuns
+
+Corecziuns:
+* Colliaziun da donaziun na pli actuala endrizzada

@@ -1,0 +1,9 @@
+Rilis 2.7.0+82
+
+Fitur:
+* Saklar notifikasi per feed: bisukan feed individual — tetap disinkronkan tetapi tidak lagi memberi notifikasi
+* Jam tenang: notifikasi yang tiba selama jam tenang diantarkan secara senyap, tanpa suara atau getaran; atur waktu mulai dan selesai di Pengaturan
+* Opsi donasi hadiah OpenCode Go baru di halaman Donasi
+
+Perbaikan:
+* Memperbaiki tautan donasi yang usang

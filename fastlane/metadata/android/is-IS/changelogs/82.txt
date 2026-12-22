@@ -1,0 +1,9 @@
+Útgáfa 2.7.0+82
+
+Eiginleikar:
+* Tilkynningarrofi fyrir hvert streymi: þaggaðu stök streymi – þau samstillast áfram en tilkynna ekki lengur
+* Hvíldartímar: tilkynningar sem berast á þögutímabilinu koma hljótt, án hljóðs eða titrings; stilltu upphafs- og endatíma í Stillingum
+* Nýr OpenCode Go gjafavalkostur á framlagasíðunni
+
+Villuleiðréttingar:
+* Úreltur framlagstengill lagfærður

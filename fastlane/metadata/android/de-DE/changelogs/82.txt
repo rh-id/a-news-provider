@@ -1,0 +1,9 @@
+Release 2.7.0+82
+
+Funktionen:
+* Benachrichtigungen pro Feed: einzelne Feeds stummschalten – sie werden weiter synchronisiert, aber nicht mehr benachrichtigt
+* Ruhezeiten: Benachrichtigungen, die im Ruhezeitraum eintreffen, werden lautlos ohne Ton und Vibration zugestellt; Start- und Endzeit lassen sich in den Einstellungen festlegen
+* Neue Option für OpenCode-Go-Geschenke auf der Spendenseite
+
+Fehlerbehebungen:
+* Veralteten Spenden-Link korrigiert

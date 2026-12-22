@@ -1,0 +1,9 @@
+Rilascio 2.7.0+82
+
+Funzionalità:
+* Notifiche per singolo feed: silenzia i singoli feed, che continuano a sincronizzarsi ma non notificano più
+* Orari di silenzio: le notifiche che arrivano durante la finestra silenziosa vengono consegnate in silenzio, senza suono né vibrazione; imposta ora di inizio e fine in Impostazioni
+* Nuova opzione di donazione regalo OpenCode Go nella pagina Donazioni
+
+Correzioni:
+* Corretto un link di donazione non aggiornato

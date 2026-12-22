@@ -1,0 +1,9 @@
+Version 2.7.0+82
+
+Fonctionnalités :
+* Notifications par flux : mettez des flux individuels en sourdine, ils continuent d'être synchronisés mais ne notifient plus
+* Heures silencieuses : les notifications arrivant pendant la plage silencieuse sont livrées en silence, sans son ni vibration ; heures de début et de fin réglables dans Paramètres
+* Nouvelle option de don par cadeau OpenCode Go sur la page des dons
+
+Corrections :
+* Correction d'un lien de don obsolète

@@ -1,0 +1,9 @@
+Versioon 2.7.0+82
+
+Funktsioonid:
+* Iga voo teavituste lüliti: üksikuid vooge saab vaigistada – need sünkroonitakse endiselt, kuid ei teavita enam
+* Vaiketunnid: sellel perioodil saabuvad teavitused jõuavad kohale vaikselt, ilma heli ja vibratsioonita; algus- ja lõpuaega saab määrata Sätetes
+* Uus OpenCode Go kingitusannetuse võimalus Annetuste lehel
+
+Parandused:
+* Parandatud aegunud annetuslink
