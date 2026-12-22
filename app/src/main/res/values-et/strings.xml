@@ -130,6 +130,8 @@
     <string name="buy_developer_a_coffee">Osta arendajale kohvi</string>
     <string name="donation_pitch">Toeta arendajat, paku tass kohvi</string>
     <string name="trakteer">Trakteer</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Kingi OpenCode Go tellimus aadressile rh-apps@proton.me — seda kasutatakse selle ja teiste rakenduste avatud lähtekoodiga arendamiseks</string>
     <string name="donation_other_apps">Arendaja teised rakendused: %s</string>
     <string name="donation_thank_you">Täname teid toetuse eest</string>
     <string name="menu_download_video">Laadi video alla</string>

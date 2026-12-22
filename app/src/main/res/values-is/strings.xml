@@ -130,6 +130,8 @@
     <string name="buy_developer_a_coffee">Kaupa forritara kaffi</string>
     <string name="donation_pitch">Styddu forritarann og bjóð honum í kaffi</string>
     <string name="trakteer">Trakteer</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Gefðu OpenCode Go áskrift til rh-apps@proton.me — hún verður notuð til að þróa opinn hugbúnað í þessu og öðrum forritum</string>
     <string name="donation_other_apps">Önnur forrit frá forritara: %s</string>
     <string name="donation_thank_you">Þakka þér fyrir stuðninginn</string>
     <string name="menu_download_video">Sækja myndskeið</string>

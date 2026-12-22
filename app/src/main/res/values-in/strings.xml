@@ -127,6 +127,8 @@
     <string name="buy_developer_a_coffee">Traktir developer secangkir kopi</string>
     <string name="donation_pitch">Dukung developer, traktir dengan secangkir kopi</string>
     <string name="trakteer">Trakteer</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Berikan langganan OpenCode Go ke rh-apps@proton.me — akan digunakan untuk pengembangan open source aplikasi ini dan aplikasi lainnya</string>
     <string name="donation_other_apps">Aplikasi lainnya dari developer: %s</string>
     <string name="donation_thank_you">Terima kasih atas dukungannya</string>
     <string name="menu_download_video">Unduh Video</string>

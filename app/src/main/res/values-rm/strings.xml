@@ -130,6 +130,8 @@
     <string name="buy_developer_a_coffee">Convidar il sviluppader sin in cafè</string>
     <string name="donation_pitch">Sustegna il sviluppader, al convida sin in cafè</string>
     <string name="trakteer">Trakteer</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Regala in abunament OpenCode Go a rh-apps@proton.me — vegn duvrà per il svilup open source da questa ed autras apps</string>
     <string name="donation_other_apps">Autras apps dal sviluppader: %s</string>
     <string name="donation_thank_you">Grazia per tia sustegna</string>
     <string name="menu_download_video">Telechargiar il video</string>

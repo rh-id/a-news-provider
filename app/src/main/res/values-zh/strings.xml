@@ -129,6 +129,8 @@
     <string name="buy_developer_a_coffee">请开发者喝杯咖啡</string>
     <string name="donation_pitch">支持开发者，请喝一杯咖啡</string>
     <string name="trakteer">Trakteer</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">向 rh-apps@proton.me 赠送 OpenCode Go 订阅——将用于本应用及其他应用的开源开发</string>
     <string name="donation_other_apps">开发者的其他应用：%s</string>
     <string name="donation_thank_you">感谢您的支持</string>
     <string name="menu_download_video">下载视频</string>

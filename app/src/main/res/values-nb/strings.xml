@@ -130,6 +130,8 @@
     <string name="buy_developer_a_coffee">Kjøp en kaffe til utvikleren</string>
     <string name="donation_pitch">Støtt utvikleren, inviter på en kaffe</string>
     <string name="trakteer">Trakteer</string>
+    <string name="opencode_go_gift">OpenCode Go gift</string>
+    <string name="donation_opencode_gift_pitch">Gi et OpenCode Go-abonnement til rh-apps@proton.me — det vil bli brukt til åpen kildekode-utvikling av denne og andre apper</string>
     <string name="donation_other_apps">Andre apper fra utvikleren: %s</string>
     <string name="donation_thank_you">Takk for støtten</string>
     <string name="menu_download_video">Last ned video</string>
